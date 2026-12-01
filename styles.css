@@ -283,7 +283,7 @@ body {
 .choice-card.is-active {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(53, 88, 212, 0.12);
-  background: linear-gradient(180deg, #faf4f3, #fff);
+  background: linear-gradient(180deg, #eef2ff, #fff);
 }
 
 .block {
