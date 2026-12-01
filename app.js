@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
-const STORAGE_KEY = "tochka-rosta-v6";
-const SCENARIO_KEY = "tochka-rosta-scenarios-v6";
+const STORAGE_KEY = "tochka-rosta-v8";
+const SCENARIO_KEY = "tochka-rosta-scenarios-v8";
 
 /**
  * Ordinary = screenshot math/layout (4 inputs, tax, 4 KPIs, price raise, goal check).
@@ -223,11 +223,20 @@ function setEdition(edition) {
   document.body.dataset.edition = edition;
   els.editionSimple.classList.toggle("is-active", edition === "simple");
   els.editionPro.classList.toggle("is-active", edition === "pro");
+  const seg = document.querySelector(".seg");
+  if (seg) seg.dataset.pos = edition === "pro" ? "pro" : "simple";
 
   document.querySelectorAll(".pro-only").forEach((node) => {
     if (node.classList.contains("point-only")) return;
     node.hidden = edition !== "pro";
   });
+
+  // Ordinary = only screenshot blocks. Pro extras stay out.
+  if (edition === "simple") {
+    document.querySelectorAll(".pro-only").forEach((node) => {
+      node.hidden = true;
+    });
+  }
 
   els.bizChooser.hidden = edition !== "pro";
   els.shareBtn2.hidden = edition !== "pro";
@@ -744,12 +753,12 @@ function calc() {
 
 function renderBreakdown(base, i) {
   const parts = [
-    { name: "Материалы", value: base.materialsTotal, color: "#8f5e5b" },
-    { name: "Аренда", value: i.rent, color: "#c9a36a" },
-    { name: "Прочее", value: i.other, color: "#7a6f70" },
-    { name: "Зарплата", value: i.payroll, color: "#6a7f8a" },
-    { name: "Реклама", value: i.ads, color: "#5c7a6a" },
-    { name: "Налог", value: base.tax, color: "#a45c4a" },
+    { name: "Материалы", value: base.materialsTotal, color: "#3558d4" },
+    { name: "Аренда", value: i.rent, color: "#e0a33b" },
+    { name: "Прочее", value: i.other, color: "#6b778c" },
+    { name: "Зарплата", value: i.payroll, color: "#4b6a88" },
+    { name: "Реклама", value: i.ads, color: "#0f8a62" },
+    { name: "Налог", value: base.tax, color: "#c45c4a" },
   ];
   const total = parts.reduce((s, p) => s + Math.max(p.value, 0), 0);
   if (total <= 0) {

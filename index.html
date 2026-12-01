@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body data-edition="simple">
   <div class="bg-glow" aria-hidden="true"></div>
@@ -24,9 +24,10 @@
     <p class="page-title">Калькулятор «Точка роста бьюти-мастера»</p>
 
     <div class="edition-bar">
-      <div class="edition-switch" role="group" aria-label="Версия">
-        <button type="button" class="edition-btn is-active" id="editionSimple">Обычная</button>
-        <button type="button" class="edition-btn" id="editionPro">Про</button>
+      <div class="seg" role="group" aria-label="Версия">
+        <span class="seg-pill" id="segPill" aria-hidden="true"></span>
+        <button type="button" class="seg-btn is-active" id="editionSimple">Обычная</button>
+        <button type="button" class="seg-btn" id="editionPro">Про</button>
       </div>
       <div class="edition-actions">
         <button type="button" class="ghost-btn" id="shareBtn">Ссылка</button>
@@ -411,6 +412,6 @@
     </footer>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
