@@ -853,25 +853,8 @@ function applyState(data) {
 }
 
 function persist() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(getState()));
-  } catch {
-    /* ignore */
-  }
-}
-
-function loadSaved() {
-  try {
-    const raw =
-      localStorage.getItem(STORAGE_KEY) ||
-      localStorage.getItem("tochka-rosta-v5") ||
-      localStorage.getItem("tochka-rosta-v4");
-    if (!raw) return false;
-    applyState(JSON.parse(raw));
-    return true;
-  } catch {
-    return false;
-  }
+  // Больше не пишем основной расчёт в localStorage — при открытии всегда нули,
+  // кроме открытия по ссылке с цифрами. Слоты сценариев в Про работают отдельно.
 }
 
 function readScenarios() {
@@ -1050,6 +1033,19 @@ els.shareBtn2.addEventListener("click", () =>
 });
 
 (function init() {
+  // Всегда стартуем с нулей. Цифры подтягиваются только из ссылки #d=...
+  // Старое автосохранение в localStorage больше не подставляем — оно путало.
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem("tochka-rosta-v5");
+    localStorage.removeItem("tochka-rosta-v4");
+    localStorage.removeItem("tochka-rosta-v3");
+    localStorage.removeItem("tochka-rosta-v8");
+    localStorage.removeItem("tochka-rosta-v6");
+  } catch {
+    /* ignore */
+  }
+
   const hash = window.location.hash.replace(/^#/, "");
   const params = new URLSearchParams(hash.includes("=") ? hash : "");
   const token = params.get("d") || (hash.startsWith("d=") ? hash.slice(2) : "");
@@ -1057,12 +1053,13 @@ els.shareBtn2.addEventListener("click", () =>
     const shared = decodeShare(token);
     if (shared) {
       applyState(shared);
-      persist();
+      sanitizeInformalNames();
       refreshScenarioMeta();
       return;
     }
   }
-  if (!loadSaved()) setEdition("simple");
+
+  setEdition("simple");
   sanitizeInformalNames();
   calc();
   refreshScenarioMeta();
