@@ -246,8 +246,8 @@ function setEdition(edition) {
     state.biz = "master";
     els.editionDesc.textContent =
       "Классический разбор: показатели → расходы → результат → рост цены → цель.";
-    els.heroSub.textContent = "Узнай свою финансовую точку роста, дорогой мастер";
-    els.footText.textContent = "Считай → поднимай чек → расти без выгорания";
+    els.heroSub.textContent = "Узнайте свою финансовую точку роста";
+    els.footText.textContent = "Считайте → поднимайте чек → растите без выгорания";
     els.step4Title.textContent = "Что будет, если повысить цены?";
     els.revRaisedLabel.textContent = "Выручка после повышения";
     els.extraMonthLabel.textContent =
@@ -258,7 +258,7 @@ function setEdition(edition) {
     els.editionDesc.textContent =
       "Расширенный разбор: загрузка, безубыточность, отток после прайса, точка вдвоём, сценарии.";
     els.heroSub.textContent = "Глубокий разбор для мастера или точки вдвоём";
-    els.footText.textContent = "Считай → сравнивай сценарии → держи маржу";
+    els.footText.textContent = "Считайте → сравнивайте сценарии → держите маржу";
     els.step4Title.textContent = "Что даст рост?";
     els.revRaisedLabel.textContent = "Выручка после роста";
     els.extraMonthLabel.textContent = "Доп. остаток за месяц после налога";
@@ -280,7 +280,7 @@ function setBiz(biz, { silent = false } = {}) {
     node.hidden = !showPoint;
   });
 
-  const a = text(els.nameA, "Ты");
+  const a = text(els.nameA, "Вы");
   const b = text(els.nameB, "Партнёр");
 
   if (showPoint) {
@@ -303,13 +303,13 @@ function setBiz(biz, { silent = false } = {}) {
         : "Цель на всю точку, ₽/мес после расходов";
   } else {
     els.step1Title.textContent =
-      state.edition === "simple" ? "Твои текущие показатели" : "Текущие показатели";
+      state.edition === "simple" ? "Ваши текущие показатели" : "Текущие показатели";
     els.step2Title.textContent =
-      state.edition === "simple" ? "Твои расходы" : "Расходы";
+      state.edition === "simple" ? "Ваши расходы" : "Расходы";
     els.step3Title.textContent =
-      state.edition === "simple" ? "Твой финансовый результат" : "Финансовый результат";
+      state.edition === "simple" ? "Ваш финансовый результат" : "Финансовый результат";
     els.step5Title.textContent =
-      state.edition === "simple" ? "Твоя финансовая цель" : "Финансовая цель";
+      state.edition === "simple" ? "Ваша финансовая цель" : "Финансовая цель";
     els.rentLabel.textContent = "Аренда за месяц, ₽";
     els.otherLabel.textContent = "Прочие расходы за месяц, ₽";
     els.revenueLabel.textContent = "Выручка за месяц";
@@ -317,7 +317,7 @@ function setBiz(biz, { silent = false } = {}) {
     els.clientsDayLabel.textContent = "Клиентов в день";
     els.clientsWeekLabel.textContent = "Клиентов за рабочую неделю";
     els.extraClientsTitle.textContent = "Доп. клиентов в день";
-    els.goalLabel.textContent = "Сколько хочешь получать в месяц после расходов?";
+    els.goalLabel.textContent = "Сколько хотите получать в месяц после расходов?";
   }
 
   if (!silent) {
@@ -356,7 +356,7 @@ function getInputs() {
     procMin: num(els.procMin),
     hoursDay,
     cac,
-    nameA: text(els.nameA, "Ты"),
+    nameA: text(els.nameA, "Вы"),
     nameB: text(els.nameB, "Партнёр"),
     splitA: Math.min(Math.max(num(els.splitA), 0), 100),
     materials: num(els.materials),
@@ -377,7 +377,7 @@ function buildTips(i, base, cap) {
   if (base.revenue <= 0) {
     tips.push({
       cls: "",
-      text: "Заполни чек, клиентов и дни — появятся персональные выводы.",
+      text: "Заполните средний чек, клиентов и рабочие дни — появятся персональные выводы.",
     });
     return tips;
   }
@@ -499,7 +499,7 @@ function calc() {
       )}/нед)`;
     } else {
       els.clientsMathNote.textContent =
-        "День и неделя синхронизируются. Месяц = клиенты в день × раб. дни.";
+        "День и неделя синхронизируются. Месяц = клиенты в день × рабочие дни.";
     }
   }
 
@@ -536,9 +536,9 @@ function calc() {
     fullPotential == null ? "—" : formatRub(fullPotential);
   els.capacityHint.textContent =
     maxClientsDay == null
-      ? "Укажи рабочие часы в день и время процедуры."
+      ? "Укажите рабочие часы в день и время процедуры."
       : occupancy > 100
-        ? "Факт клиентов больше ёмкости по времени — либо часы занижены, либо процедуры короче."
+        ? "Фактических клиентов больше, чем позволяет время: либо часы занижены, либо процедуры короче."
         : `При ${formatNum(i.hoursDay, 1)} ч/день максимум ≈ ${formatNum(
             maxClientsDay,
             1
@@ -566,18 +566,41 @@ function calc() {
   els.beCheck.textContent = beCheck == null ? "—" : formatRub(beCheck);
   els.fixedPerClient.textContent =
     base.clientsMonth > 0 ? formatRub(base.fixed / base.clientsMonth) : "—";
+
+  let bufferPct = null;
   if (beDay != null && i.clientsDay > 0) {
-    const bufferPct = ((i.clientsDay - beDay) / beDay) * 100;
+    bufferPct = ((i.clientsDay - beDay) / beDay) * 100;
     els.beBuffer.textContent = `${bufferPct >= 0 ? "+" : ""}${formatNum(bufferPct, 0)}%`;
   } else if (base.fixed > 0) {
     els.beBuffer.textContent = base.balance > 0 ? "в плюсе" : "в минусе";
   } else {
     els.beBuffer.textContent = "—";
   }
-  els.beHint.textContent =
-    beDay == null
-      ? "Заполни чек и расходы — покажем окупаемость."
-      : `Нуль с ≈ ${formatNum(beDay, 1)} клиентов в день.`;
+
+  if (beDay == null) {
+    els.beHint.innerHTML =
+      "Заполните средний чек, число клиентов и расходы — рассчитаем, с какого объёма точка окупается.";
+  } else {
+    const status =
+      bufferPct == null
+        ? ""
+        : bufferPct >= 0
+          ? `Сейчас вы <b>выше</b> порога примерно на ${formatNum(bufferPct, 0)}%: запас есть.`
+          : `Сейчас вы <b>ниже</b> порога примерно на ${formatNum(
+              Math.abs(bufferPct),
+              0
+            )}%: пока работа не окупает фикс. расходы.`;
+    els.beHint.innerHTML = `
+      <p><b>Как читать:</b> чтобы покрыть аренду и другие постоянные расходы при вашем чеке и материалах, нужно около <b>${formatNum(
+        beDay,
+        1
+      )} клиентов в день</b> (≈ <b>${formatNum(beWeek, 1)} за рабочую неделю</b>).</p>
+      <p>Всё, что выше этого объёма, уже идёт в прибыль. Минимальный чек <b>${formatRub(
+        beCheck || 0
+      )}</b> — это нижняя граница цены при текущей нагрузке.</p>
+      <p>${status}</p>
+    `;
+  }
 
   if (state.edition === "pro") renderBreakdown(base, i);
 
@@ -661,7 +684,7 @@ function calc() {
       )}/мес.`;
     } else {
       els.betterHint.textContent =
-        "Двинь слайдеры цены, оттока и клиентов — сравним сценарии.";
+        "Двиньте слайдеры цены, оттока и клиентов — сравним сценарии.";
     }
     if (state.biz === "point") {
       els.extraYouHint.textContent = `Из прироста ${i.nameA}: ${formatRub(
@@ -700,7 +723,7 @@ function calc() {
       ? `Разница с текущим чеком: ${formatRub(neededCheck - i.avgCheck)}`
       : state.edition === "simple"
         ? "Разница с текущим чеком: 0 ₽"
-        : "Сначала укажи клиентов и дни";
+        : "Сначала укажите клиентов и рабочие дни";
 
   if (neededDay != null) {
     els.neededClients.textContent = `${formatNum(neededDay, 2)}`;
@@ -721,7 +744,7 @@ function calc() {
   els.netHourDiff.textContent =
     neededNet == null || !hoursMonth
       ? ""
-      : `Сейчас чистый час ${formatRub(netHour)}`;
+      : `Сейчас чистый доход за час: ${formatRub(netHour)}`;
 
   // tips
   if (state.edition === "pro") {
@@ -857,7 +880,7 @@ function refreshScenarioMeta() {
     const item = sc[`s${n}`];
     els[`metaSc${n}`].textContent = item
       ? `${item.label || "слот"} · ${new Date(item.at).toLocaleString("ru-RU")}`
-      : "пусто";
+      : "пока пусто";
   });
 }
 
@@ -874,7 +897,7 @@ function loadScenario(n) {
   const sc = readScenarios();
   const item = sc[`s${n}`];
   if (!item) {
-    alert("Слот пустой");
+    alert("Этот слот пока пустой");
     return;
   }
   applyState(item.data);
@@ -923,7 +946,7 @@ async function copyText(value, okMsg) {
 
 function buildCopyText(data) {
   const lines = [
-    `Мой результат — Точка роста бьюти-мастера`,
+    `Результат — Точка роста бьюти-мастера`,
     data.edition === "pro"
       ? `(про${data.biz === "point" ? ", точка вдвоём" : ""})`
       : "",
@@ -957,7 +980,7 @@ function resetAll() {
   FIELD_IDS.forEach((id) => {
     if (id === "daysPerWeek") els[id].value = "5";
     else if (id === "splitA") els[id].value = "50";
-    else if (id === "nameA") els[id].value = "Ты";
+    else if (id === "nameA") els[id].value = "Вы";
     else if (id === "nameB") els[id].value = "Партнёр";
     else els[id].value = "0";
   });

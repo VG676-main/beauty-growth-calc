@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body data-edition="simple">
   <div class="bg-glow" aria-hidden="true"></div>
@@ -16,9 +16,9 @@
   <main class="wrap">
     <header class="hero">
       <p class="hero-brand">Точка роста</p>
-      <h1 class="hero-title">Сколько стоят<br />твои руки?</h1>
+      <h1 class="hero-title">Сколько стоят<br />ваши руки?</h1>
       <div class="hero-rule" aria-hidden="true"></div>
-      <p class="hero-sub" id="heroSub">Узнай свою финансовую точку роста, дорогой мастер</p>
+      <p class="hero-sub" id="heroSub">Узнайте свою финансовую точку роста</p>
     </header>
 
     <p class="page-title">Калькулятор «Точка роста бьюти-мастера»</p>
@@ -42,18 +42,18 @@
       <div class="choice-grid">
         <button type="button" class="choice-card is-active" id="bizMaster">
           <strong>Один мастер</strong>
-          <span>Свои клиенты, своя аренда, весь остаток тебе.</span>
+          <span>Ваши клиенты, ваша аренда, весь остаток вам.</span>
         </button>
         <button type="button" class="choice-card" id="bizPoint">
           <strong>Точка вдвоём</strong>
-          <span>Общая аренда, клиенты на всю точку, остаток делится — как у сестёр.</span>
+          <span>Общая аренда, клиенты на всю точку, остаток делится между партнёрами.</span>
         </button>
       </div>
     </section>
 
     <!-- 01 -->
     <section class="block" id="step-1">
-      <h2 class="block-title"><span>01.</span> <span id="step1Title">Твои текущие показатели</span></h2>
+      <h2 class="block-title"><span>01.</span> <span id="step1Title">Ваши текущие показатели</span></h2>
 
       <div class="grid-2">
         <label class="field">
@@ -97,15 +97,15 @@
         <p class="partner-title">Раздел точки</p>
         <div class="grid-2">
           <label class="field">
-            <span>Твоё имя</span>
-            <input type="text" id="nameA" value="Ты" maxlength="24" />
+            <span>Ваше имя</span>
+            <input type="text" id="nameA" value="Вы" maxlength="24" />
           </label>
           <label class="field">
             <span>Имя партнёра</span>
             <input type="text" id="nameB" value="Партнёр" maxlength="24" />
           </label>
           <label class="field">
-            <span>Твоя доля остатка, %</span>
+            <span>Ваша доля остатка, %</span>
             <input type="number" id="splitA" value="50" min="0" max="100" step="1" inputmode="numeric" />
           </label>
           <div class="field">
@@ -114,13 +114,13 @@
             <button type="button" class="ghost-btn even-btn" id="splitEvenBtn">Поровну 50/50</button>
           </div>
         </div>
-        <p class="field-note">Клиентов вводите <b>на всю точку</b>. Аренда общая.</p>
+        <p class="field-note">Пожалуйста, вводите клиентов <b>на всю точку</b>. Аренда общая.</p>
       </div>
     </section>
 
     <!-- 02 -->
     <section class="block" id="step-2">
-      <h2 class="block-title"><span>02.</span> <span id="step2Title">Твои расходы</span></h2>
+      <h2 class="block-title"><span>02.</span> <span id="step2Title">Ваши расходы</span></h2>
       <div class="stack">
         <label class="field">
           <span>Материалы на одного клиента, ₽</span>
@@ -159,7 +159,7 @@
 
     <!-- 03 -->
     <section class="block" id="step-3">
-      <h2 class="block-title"><span>03.</span> <span id="step3Title">Твой финансовый результат</span></h2>
+      <h2 class="block-title"><span>03.</span> <span id="step3Title">Ваш финансовый результат</span></h2>
       <div class="stats" id="mainStats">
         <div class="stat">
           <span class="stat-label" id="revenueLabel">Выручка за месяц</span>
@@ -194,7 +194,7 @@
           <strong class="stat-value" id="balanceYear">—</strong>
         </div>
         <div class="stat pro-only point-only" hidden>
-          <span class="stat-label" id="balanceYouLabel">Тебе после раздела</span>
+          <span class="stat-label" id="balanceYouLabel">Вам после раздела</span>
           <strong class="stat-value accent-stat" id="balanceYou">—</strong>
         </div>
         <div class="stat pro-only point-only" hidden>
@@ -231,31 +231,40 @@
           <strong class="stat-value" id="fullPotential">—</strong>
         </div>
       </div>
-      <p class="goal-diff" id="capacityHint">Укажи часы в день и время процедуры — посчитаем, сколько реально влезает.</p>
+      <p class="goal-diff" id="capacityHint">Укажите часы в день и время процедуры — рассчитаем, сколько клиентов реально помещается в график.</p>
     </section>
 
     <!-- PRO: break-even -->
     <section class="block pro-only" id="step-breakeven" hidden>
       <h2 class="block-title"><span>03b.</span> Точка безубыточности</h2>
+      <p class="section-lead">
+        Это порог, после которого работа уже не «в ноль», а в прибыль. Ниже — цифры и коротко, что каждая значит.
+      </p>
       <div class="stats">
         <div class="stat">
-          <span class="stat-label">Клиентов до нуля</span>
+          <span class="stat-label">Сколько клиентов нужно, чтобы выйти в ноль</span>
           <strong class="stat-value" id="beClients">—</strong>
+          <p class="stat-help">Минимум записей в день / неделю, чтобы аренда и фикс. расходы окупились.</p>
         </div>
         <div class="stat">
-          <span class="stat-label">Минимальный чек</span>
+          <span class="stat-label">Минимальный средний чек</span>
           <strong class="stat-value" id="beCheck">—</strong>
+          <p class="stat-help">Ниже этой цены при вашей текущей нагрузке остаток уходит в минус.</p>
         </div>
         <div class="stat">
-          <span class="stat-label">Запас над нулём</span>
+          <span class="stat-label">Запас прочности</span>
           <strong class="stat-value" id="beBuffer">—</strong>
+          <p class="stat-help">Насколько ваш фактический поток выше порога окупаемости. Чем больше %, тем спокойнее.</p>
         </div>
         <div class="stat">
-          <span class="stat-label">Фикс на клиента</span>
+          <span class="stat-label">Фикс. расходы на одного клиента</span>
           <strong class="stat-value" id="fixedPerClient">—</strong>
+          <p class="stat-help">Аренда и прочий фикс, «размазанные» на каждого клиента месяца.</p>
         </div>
       </div>
-      <p class="goal-diff" id="beHint"></p>
+      <div class="explain-box" id="beHint">
+        Заполните средний чек, клиентов и расходы — здесь появится понятный вывод.
+      </div>
     </section>
 
     <!-- 04 -->
@@ -276,7 +285,7 @@
           <strong id="churnLabel">0%</strong>
         </div>
         <input type="range" id="churn" min="0" max="50" step="1" value="0" />
-        <p class="field-note">Честный сценарий: цена вверх, часть людей может уйти.</p>
+        <p class="field-note">Честный сценарий: цена растёт, часть клиентов может уйти.</p>
       </div>
 
       <div class="slider-block pro-only" id="extraClientsBlock" hidden style="margin-top:14px">
@@ -339,7 +348,7 @@
 
     <!-- 05 -->
     <section class="block" id="step-5">
-      <h2 class="block-title"><span>05.</span> <span id="step5Title">Твоя финансовая цель</span></h2>
+      <h2 class="block-title"><span>05.</span> <span id="step5Title">Ваша финансовая цель</span></h2>
 
       <div class="seg goal-seg pro-only point-only" id="goalScopeSwitch" data-pos="each" hidden>
         <span class="seg-pill" aria-hidden="true"></span>
@@ -348,14 +357,14 @@
       </div>
 
       <label class="field">
-        <span id="goalLabel">Сколько хочешь получать в месяц после расходов?</span>
+        <span id="goalLabel">Сколько хотите получать в месяц после расходов?</span>
         <input type="number" id="goal" value="0" min="0" step="1000" inputmode="numeric" placeholder="0" />
       </label>
 
       <div class="goal-card" id="goalCheckCard">
         <span class="stat-label">Необходимый средний чек при сохранении нагрузки</span>
         <strong class="goal-check" id="neededCheck">0 ₽</strong>
-        <p class="goal-diff" id="checkDiff">Разница с текущим чеком: 0 ₽</p>
+          <p class="goal-diff" id="checkDiff">Разница с текущим чеком: 0 ₽</p>
       </div>
 
       <div class="goal-grid pro-only" id="goalGrid" hidden>
@@ -365,7 +374,7 @@
           <p class="goal-diff" id="clientsDiff"></p>
         </div>
         <div class="goal-card">
-          <span class="stat-label">Нужный чистый час</span>
+          <span class="stat-label">Нужный чистый доход за час</span>
           <strong class="goal-check" id="neededNetHour">—</strong>
           <p class="goal-diff" id="netHourDiff"></p>
         </div>
@@ -376,7 +385,7 @@
           <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2"/>
           <path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        Скопировать мой результат
+        Скопировать результат
       </button>
       <button type="button" class="copy-btn secondary pro-only" id="shareBtn2" hidden style="margin-top:10px">Скопировать ссылку с цифрами</button>
       <p class="copy-hint" id="copyHint" hidden>Скопировано</p>
@@ -384,35 +393,35 @@
 
     <!-- PRO: tips + scenarios -->
     <section class="block pro-only" id="step-tips" hidden>
-      <h2 class="block-title"><span>06.</span> Подсказки по твоим цифрам</h2>
+      <h2 class="block-title"><span>06.</span> Подсказки по вашим цифрам</h2>
       <ul class="tips" id="tipsList"></ul>
     </section>
 
     <section class="block pro-only" id="step-scenarios" hidden>
       <h2 class="block-title"><span>07.</span> Сохранённые сценарии</h2>
-      <p class="section-lead">Сохрани текущие цифры (например «сейчас» и «после прайса») и сравни потом.</p>
+      <p class="section-lead">Сохраните текущие цифры (например «сейчас» и «после прайса») и сравните позже.</p>
       <div class="scenario-row">
         <button type="button" class="ghost-btn" id="saveSc1">Сохранить в слот 1</button>
         <button type="button" class="ghost-btn" id="loadSc1">Открыть слот 1</button>
-        <span class="sc-meta" id="metaSc1">пусто</span>
+        <span class="sc-meta" id="metaSc1">пока пусто</span>
       </div>
       <div class="scenario-row">
         <button type="button" class="ghost-btn" id="saveSc2">Сохранить в слот 2</button>
         <button type="button" class="ghost-btn" id="loadSc2">Открыть слот 2</button>
-        <span class="sc-meta" id="metaSc2">пусто</span>
+        <span class="sc-meta" id="metaSc2">пока пусто</span>
       </div>
       <div class="scenario-row">
         <button type="button" class="ghost-btn" id="saveSc3">Сохранить в слот 3</button>
         <button type="button" class="ghost-btn" id="loadSc3">Открыть слот 3</button>
-        <span class="sc-meta" id="metaSc3">пусто</span>
+        <span class="sc-meta" id="metaSc3">пока пусто</span>
       </div>
     </section>
 
     <footer class="foot">
-      <p id="footText">Считай → поднимай чек → расти без выгорания</p>
+      <p id="footText">Считайте → поднимайте чек → растите без выгорания</p>
     </footer>
   </main>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
