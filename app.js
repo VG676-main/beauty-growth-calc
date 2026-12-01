@@ -285,8 +285,8 @@ function setBiz(biz, { silent = false } = {}) {
     els.goalScopeSwitch.hidden = !showPoint;
   }
 
-  const a = text(els.nameA, "Вы");
-  const b = text(els.nameB, "Партнёр");
+  const a = text(els.nameA, "Партнёр 1");
+  const b = text(els.nameB, "Партнёр 2");
 
   if (showPoint) {
     els.step1Title.textContent = "Показатели точки";
@@ -361,8 +361,8 @@ function getInputs() {
     procMin: num(els.procMin),
     hoursDay,
     cac,
-    nameA: text(els.nameA, "Вы"),
-    nameB: text(els.nameB, "Партнёр"),
+    nameA: text(els.nameA, "Партнёр 1"),
+    nameB: text(els.nameB, "Партнёр 2"),
     splitA: Math.min(Math.max(num(els.splitA), 0), 100),
     materials: num(els.materials),
     rent: num(els.rent),
@@ -449,9 +449,9 @@ function buildTips(i, base, cap) {
   if (state.biz === "point") {
     tips.push({
       cls: "",
-      text: `Раздел: ${i.nameA} ${i.splitA}% / ${i.nameB} ${
+      text: `Раздел прибыли: ${i.nameA} — ${i.splitA}%, ${i.nameB} — ${
         100 - i.splitA
-      }%. Клиентов считайте на всю точку, не на одного партнёра отдельно.`,
+      }%. Клиентов указывайте на всю точку целиком, а не на одного партнёра отдельно.`,
     });
   }
 
@@ -821,11 +821,18 @@ function getState() {
   return data;
 }
 
+function sanitizeInformalNames() {
+  const informal = /^(ты|тебе|твой|твоя|твоё|вы)$/i;
+  if (informal.test((els.nameA.value || "").trim())) els.nameA.value = "Партнёр 1";
+  if (informal.test((els.nameB.value || "").trim())) els.nameB.value = "Партнёр 2";
+}
+
 function applyState(data) {
   if (!data || typeof data !== "object") return;
   FIELD_IDS.forEach((id) => {
     if (data[id] != null && els[id]) els[id].value = data[id];
   });
+  sanitizeInformalNames();
   if (state.edition === "pro" || data.edition === "pro") {
     if (num(els.clientsDay) > 0) syncClients("day");
     else if (num(els.clientsWeek) > 0) syncClients("week");
@@ -985,8 +992,8 @@ function resetAll() {
   FIELD_IDS.forEach((id) => {
     if (id === "daysPerWeek") els[id].value = "5";
     else if (id === "splitA") els[id].value = "50";
-    else if (id === "nameA") els[id].value = "Вы";
-    else if (id === "nameB") els[id].value = "Партнёр";
+    else if (id === "nameA") els[id].value = "Партнёр 1";
+    else if (id === "nameB") els[id].value = "Партнёр 2";
     else els[id].value = "0";
   });
   state.goalScope = "each";
@@ -1056,5 +1063,7 @@ els.shareBtn2.addEventListener("click", () =>
     }
   }
   if (!loadSaved()) setEdition("simple");
+  sanitizeInformalNames();
+  calc();
   refreshScenarioMeta();
 })();
