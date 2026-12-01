@@ -371,6 +371,13 @@ body {
   box-shadow: 0 0 0 4px rgba(53, 88, 212, 0.12);
 }
 
+.opt {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.78em;
+}
+
 .field-note {
   margin: 12px 0 0;
   font-size: 0.8rem;

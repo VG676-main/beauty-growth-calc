@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body data-edition="simple" data-biz="master">
   <div class="bg-glow" aria-hidden="true"></div>
@@ -75,19 +75,19 @@
 
         <!-- pro extras for volume -->
         <label class="field pro-only" hidden>
-          <span id="clientsWeekLabel">Клиентов за рабочую неделю</span>
+          <span id="clientsWeekLabel">Клиентов за рабочую неделю <em class="opt">(необязательно)</em></span>
           <input type="number" id="clientsWeek" value="0" min="0" step="0.5" inputmode="decimal" placeholder="0" />
         </label>
         <label class="field pro-only" hidden>
-          <span>Рабочих дней в неделе</span>
+          <span>Рабочих дней в неделе <em class="opt">(необязательно)</em></span>
           <input type="number" id="daysPerWeek" value="5" min="1" max="7" step="1" inputmode="numeric" placeholder="5" />
         </label>
         <label class="field pro-only" hidden>
-          <span>Рабочих часов в день</span>
+          <span>Рабочих часов в день <em class="opt">(необязательно)</em></span>
           <input type="number" id="hoursDay" value="0" min="0" max="16" step="0.5" inputmode="decimal" placeholder="0" />
         </label>
         <label class="field pro-only" hidden>
-          <span>Стоимость привлечения клиента, ₽</span>
+          <span>Стоимость привлечения клиента, ₽ <em class="opt">(необязательно)</em></span>
           <input type="number" id="cac" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
       </div>
@@ -135,11 +135,11 @@
           <input type="number" id="other" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
         <label class="field pro-only" hidden>
-          <span>Зарплата / помощник за месяц, ₽</span>
+          <span>Зарплата / помощник за месяц, ₽ <em class="opt">(необязательно)</em></span>
           <input type="number" id="payroll" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
         <label class="field pro-only" hidden>
-          <span>Реклама за месяц, ₽</span>
+          <span>Реклама за месяц, ₽ <em class="opt">(необязательно)</em></span>
           <input type="number" id="ads" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
         <div class="slider-block">
@@ -422,6 +422,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

@@ -298,7 +298,8 @@ function setBiz(biz, { silent = false } = {}) {
     els.revenueLabel.textContent = "Выручка точки за месяц";
     els.balanceLabel.textContent = "Остаток точки до раздела";
     els.clientsDayLabel.textContent = "Клиентов в день на всю точку";
-    els.clientsWeekLabel.textContent = "Клиентов за неделю на всю точку";
+    els.clientsWeekLabel.innerHTML =
+      'Клиентов за неделю на всю точку <em class="opt">(необязательно)</em>';
     els.extraClientsTitle.textContent = "Доп. клиентов в день на точку";
     els.balanceYouLabel.textContent = `${a}: после раздела`;
     els.balancePartnerLabel.textContent = `${b}: после раздела`;
@@ -320,7 +321,8 @@ function setBiz(biz, { silent = false } = {}) {
     els.revenueLabel.textContent = "Выручка за месяц";
     els.balanceLabel.textContent = "Расчётный остаток";
     els.clientsDayLabel.textContent = "Клиентов в день";
-    els.clientsWeekLabel.textContent = "Клиентов за рабочую неделю";
+    els.clientsWeekLabel.innerHTML =
+      'Клиентов за рабочую неделю <em class="opt">(необязательно)</em>';
     els.extraClientsTitle.textContent = "Доп. клиентов в день";
     els.goalLabel.textContent = "Сколько хотите получать в месяц после расходов?";
   }
