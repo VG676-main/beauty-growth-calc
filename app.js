@@ -299,6 +299,48 @@ function setBiz(biz, { silent = false } = {}) {
 }
 
 function setPeriod(period) {
+  if (period === state.period) return;
+
+  const daysPerWeek = Math.max(num(els.daysPerWeek), 1);
+  const workDays = num(els.workDays);
+  // Keep the same monthly volume when switching day ↔ week
+  const currentMonth = clientsPerMonth(
+    num(els.clientsDay),
+    num(els.clientsWeek),
+    workDays,
+    daysPerWeek,
+    state.period
+  );
+
+  if (period === "week") {
+    if (workDays > 0) {
+      els.clientsWeek.value = String(
+        Math.round(toClientsPerWeek(currentMonth, workDays, daysPerWeek) * 10) / 10
+      );
+    } else {
+      els.clientsWeek.value = String(
+        Math.round(num(els.clientsDay) * daysPerWeek * 10) / 10
+      );
+    }
+    // convert extra clients slider to week units
+    els.extraClients.value = String(
+      Math.round(num(els.extraClients) * daysPerWeek * 10) / 10
+    );
+  } else {
+    if (workDays > 0) {
+      els.clientsDay.value = String(
+        Math.round(toClientsPerDay(currentMonth, workDays) * 100) / 100
+      );
+    } else {
+      els.clientsDay.value = String(
+        Math.round((num(els.clientsWeek) / daysPerWeek) * 100) / 100
+      );
+    }
+    els.extraClients.value = String(
+      Math.round((num(els.extraClients) / daysPerWeek) * 100) / 100
+    );
+  }
+
   state.period = period;
   els.periodDay.classList.toggle("is-active", period === "day");
   els.periodWeek.classList.toggle("is-active", period === "week");
