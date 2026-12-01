@@ -272,6 +272,7 @@ function setEdition(edition) {
 
 function setBiz(biz, { silent = false } = {}) {
   state.biz = biz;
+  document.body.dataset.biz = biz;
   els.bizMaster.classList.toggle("is-active", biz === "master");
   els.bizPoint.classList.toggle("is-active", biz === "point");
 
@@ -279,6 +280,10 @@ function setBiz(biz, { silent = false } = {}) {
   document.querySelectorAll(".point-only").forEach((node) => {
     node.hidden = !showPoint;
   });
+  // Переключатель «на партнёра / на точку» только для точки вдвоём
+  if (els.goalScopeSwitch) {
+    els.goalScopeSwitch.hidden = !showPoint;
+  }
 
   const a = text(els.nameA, "Вы");
   const b = text(els.nameB, "Партнёр");

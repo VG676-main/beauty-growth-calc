@@ -22,6 +22,11 @@ body[data-edition="simple"] .pro-only {
   display: none !important;
 }
 
+/* Блоки «точки вдвоём» скрыты для одного мастера */
+body[data-biz="master"] .point-only {
+  display: none !important;
+}
+
 *,
 *::before,
 *::after {
