@@ -299,8 +299,8 @@ function setBiz(biz, { silent = false } = {}) {
     els.balancePartnerLabel.textContent = `${b}: после раздела`;
     els.goalLabel.textContent =
       state.goalScope === "each"
-        ? `Сколько хочет получать ${a} в месяц после расходов?`
-        : "Сколько хотите на всю точку после расходов?";
+        ? `Цель на одного партнёра (${a}), ₽/мес после расходов`
+        : "Цель на всю точку, ₽/мес после расходов";
   } else {
     els.step1Title.textContent =
       state.edition === "simple" ? "Твои текущие показатели" : "Текущие показатели";
@@ -330,6 +330,9 @@ function setGoalScope(scope) {
   state.goalScope = scope;
   els.goalEach.classList.toggle("is-active", scope === "each");
   els.goalPoint.classList.toggle("is-active", scope === "point");
+  if (els.goalScopeSwitch) {
+    els.goalScopeSwitch.dataset.pos = scope === "point" ? "point" : "each";
+  }
   setBiz(state.biz, { silent: true });
   calc();
   persist();
@@ -806,6 +809,10 @@ function applyState(data) {
     setBiz(state.biz, { silent: true });
     els.goalEach.classList.toggle("is-active", state.goalScope === "each");
     els.goalPoint.classList.toggle("is-active", state.goalScope === "point");
+    if (els.goalScopeSwitch) {
+      els.goalScopeSwitch.dataset.pos =
+        state.goalScope === "point" ? "point" : "each";
+    }
     calc();
   }
 }

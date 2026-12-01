@@ -627,31 +627,19 @@ input[type="range"]::-moz-range-thumb {
   letter-spacing: -0.03em;
 }
 
-.mini-switch {
-  display: inline-flex;
-  padding: 3px;
-  margin: 0 0 14px;
-  border-radius: 999px;
-  background: rgba(53, 88, 212, 0.08);
-  border: 1px solid rgba(53, 88, 212, 0.12);
+.goal-seg {
+  width: min(100%, 420px);
+  margin: 0 0 16px;
 }
 
-.mini-btn {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  padding: 7px 12px;
-  border-radius: 999px;
-  font: inherit;
-  font-weight: 700;
-  font-size: 0.8rem;
-  cursor: pointer;
+.goal-seg .seg-btn {
+  font-size: 0.82rem;
+  padding: 10px 8px;
+  white-space: nowrap;
 }
 
-.mini-btn.is-active {
-  background: #fff;
-  color: var(--accent-deep);
-  box-shadow: 0 2px 8px rgba(60, 35, 34, 0.08);
+.goal-seg[data-pos="point"] .seg-pill {
+  transform: translateX(100%);
 }
 
 .copy-btn {

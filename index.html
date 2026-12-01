@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body data-edition="simple">
   <div class="bg-glow" aria-hidden="true"></div>
@@ -341,9 +341,10 @@
     <section class="block" id="step-5">
       <h2 class="block-title"><span>05.</span> <span id="step5Title">Твоя финансовая цель</span></h2>
 
-      <div class="mini-switch pro-only point-only" id="goalScopeSwitch" hidden>
-        <button type="button" class="mini-btn is-active" id="goalEach">На каждую</button>
-        <button type="button" class="mini-btn" id="goalPoint">На точку</button>
+      <div class="seg goal-seg pro-only point-only" id="goalScopeSwitch" data-pos="each" hidden>
+        <span class="seg-pill" aria-hidden="true"></span>
+        <button type="button" class="seg-btn is-active" id="goalEach">На одного партнёра</button>
+        <button type="button" class="seg-btn" id="goalPoint">На всю точку</button>
       </div>
 
       <label class="field">
@@ -412,6 +413,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
