@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Калькулятор «Точка роста»</title>
-  <meta name="description" content="Финансы мастера или точки вдвоём: выручка, расходы, безубыточность, цели." />
+  <title>Калькулятор «Точка роста бьюти-мастера»</title>
+  <meta name="description" content="Калькулятор точки роста: обычный как классический разбор и Про для точки вдвоём." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body data-edition="simple">
   <div class="bg-glow" aria-hidden="true"></div>
 
   <main class="wrap">
@@ -18,93 +18,85 @@
       <p class="hero-brand">Точка роста</p>
       <h1 class="hero-title">Сколько стоят<br />твои руки?</h1>
       <div class="hero-rule" aria-hidden="true"></div>
-      <p class="hero-sub" id="heroSub">Считай честно: один мастер или точка вдвоём</p>
+      <p class="hero-sub" id="heroSub">Узнай свою финансовую точку роста, дорогой мастер</p>
     </header>
 
-    <p class="page-title">Калькулятор «Точка роста»</p>
+    <p class="page-title">Калькулятор «Точка роста бьюти-мастера»</p>
 
-    <!-- Version chooser -->
-    <section class="chooser" aria-label="Версия">
-      <p class="chooser-label">Какой расчёт нужен?</p>
-      <div class="choice-grid" role="group">
-        <button type="button" class="choice-card is-active" id="editionSimple">
-          <strong>Обычная</strong>
-          <span>Как в простом калькуляторе: свои цифры → остаток → что даст рост цены → какой чек нужен под цель.</span>
-        </button>
-        <button type="button" class="choice-card" id="editionPro">
-          <strong>Про</strong>
-          <span>Для серьёзного разбора: безубыточность, цена vs клиенты, чистый час и режим точки вдвоём.</span>
-        </button>
+    <div class="edition-bar">
+      <div class="edition-switch" role="group" aria-label="Версия">
+        <button type="button" class="edition-btn is-active" id="editionSimple">Обычная</button>
+        <button type="button" class="edition-btn" id="editionPro">Про</button>
       </div>
-    </section>
-
-    <!-- Biz chooser (pro) -->
-    <section class="chooser pro-only" id="bizChooser" hidden aria-label="Формат">
-      <p class="chooser-label">Кто зарабатывает на точке?</p>
-      <div class="choice-grid" role="group">
-        <button type="button" class="choice-card is-active" id="bizMaster">
-          <strong>Один мастер</strong>
-          <span>Считаешь только себя. Клиенты, аренда/кресло и остаток — твои. Без раздела с партнёром.</span>
-        </button>
-        <button type="button" class="choice-card" id="bizPoint">
-          <strong>Точка вдвоём</strong>
-          <span>Одна аренда на двоих. Клиенты — на всю точку. Остаток делится (например 50/50), как у сестёр на одной точке.</span>
-        </button>
-      </div>
-    </section>
-
-    <div class="context-bar" id="contextBar">
-      <p id="contextText">Сейчас: обычная версия — считаем одного мастера.</p>
-      <div class="toolbar-actions">
+      <div class="edition-actions">
         <button type="button" class="ghost-btn" id="shareBtn">Ссылка</button>
         <button type="button" class="ghost-btn" id="resetBtn">Сбросить</button>
       </div>
     </div>
-    <p class="save-hint" id="saveHint">Цифры сохраняются в этом браузере</p>
+    <p class="edition-desc" id="editionDesc">Классический разбор: показатели → расходы → результат → рост цены → цель.</p>
+
+    <!-- PRO: who -->
+    <section class="pro-panel pro-only" id="bizChooser" hidden>
+      <p class="panel-label">Формат бизнеса</p>
+      <div class="choice-grid">
+        <button type="button" class="choice-card is-active" id="bizMaster">
+          <strong>Один мастер</strong>
+          <span>Свои клиенты, своя аренда, весь остаток тебе.</span>
+        </button>
+        <button type="button" class="choice-card" id="bizPoint">
+          <strong>Точка вдвоём</strong>
+          <span>Общая аренда, клиенты на всю точку, остаток делится — как у сестёр.</span>
+        </button>
+      </div>
+    </section>
 
     <!-- 01 -->
     <section class="block" id="step-1">
       <h2 class="block-title"><span>01.</span> <span id="step1Title">Твои текущие показатели</span></h2>
-      <p class="section-lead" id="step1Lead">Введи средние цифры. День и неделя связаны: меняешь одно — второе пересчитается.</p>
 
       <div class="grid-2">
         <label class="field">
           <span>Средний чек, ₽</span>
           <input type="number" id="avgCheck" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
-
         <label class="field">
           <span id="clientsDayLabel">Клиентов в день</span>
           <input type="number" id="clientsDay" value="0" min="0" step="0.5" inputmode="decimal" placeholder="0" />
         </label>
-
-        <label class="field">
-          <span id="clientsWeekLabel">Клиентов за рабочую неделю</span>
-          <input type="number" id="clientsWeek" value="0" min="0" step="0.5" inputmode="decimal" placeholder="0" />
-        </label>
-
-        <label class="field">
-          <span>Рабочих дней в неделе</span>
-          <input type="number" id="daysPerWeek" value="5" min="1" max="7" step="1" inputmode="numeric" placeholder="5" />
-        </label>
-
         <label class="field">
           <span>Рабочих дней в месяц</span>
           <input type="number" id="workDays" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
-
         <label class="field">
           <span>Время процедуры, мин.</span>
           <input type="number" id="procMin" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
+
+        <!-- pro extras for volume -->
+        <label class="field pro-only" hidden>
+          <span id="clientsWeekLabel">Клиентов за рабочую неделю</span>
+          <input type="number" id="clientsWeek" value="0" min="0" step="0.5" inputmode="decimal" placeholder="0" />
+        </label>
+        <label class="field pro-only" hidden>
+          <span>Рабочих дней в неделе</span>
+          <input type="number" id="daysPerWeek" value="5" min="1" max="7" step="1" inputmode="numeric" placeholder="5" />
+        </label>
+        <label class="field pro-only" hidden>
+          <span>Рабочих часов в день</span>
+          <input type="number" id="hoursDay" value="0" min="0" max="16" step="0.5" inputmode="decimal" placeholder="0" />
+        </label>
+        <label class="field pro-only" hidden>
+          <span>Стоимость привлечения клиента, ₽</span>
+          <input type="number" id="cac" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
+        </label>
       </div>
-      <p class="field-note" id="clientsMathNote"></p>
+      <p class="field-note pro-only" id="clientsMathNote" hidden></p>
 
       <div class="partner-box pro-only point-only" id="partnerBox" hidden>
-        <p class="partner-title">Как делите точку</p>
+        <p class="partner-title">Раздел точки</p>
         <div class="grid-2">
           <label class="field">
-            <span>Твоё имя (для отчёта)</span>
+            <span>Твоё имя</span>
             <input type="text" id="nameA" value="Ты" maxlength="24" />
           </label>
           <label class="field">
@@ -113,7 +105,7 @@
           </label>
           <label class="field">
             <span>Твоя доля остатка, %</span>
-            <input type="number" id="splitA" value="50" min="0" max="100" step="1" inputmode="numeric" placeholder="50" />
+            <input type="number" id="splitA" value="50" min="0" max="100" step="1" inputmode="numeric" />
           </label>
           <div class="field">
             <span>Доля партнёра</span>
@@ -121,14 +113,13 @@
             <button type="button" class="ghost-btn even-btn" id="splitEvenBtn">Поровну 50/50</button>
           </div>
         </div>
-        <p class="field-note">Аренда и прочие фикс. расходы — общие. Клиентов ниже вводите <b>на всю точку</b>, не «на каждого».</p>
+        <p class="field-note">Клиентов вводите <b>на всю точку</b>. Аренда общая.</p>
       </div>
     </section>
 
     <!-- 02 -->
     <section class="block" id="step-2">
       <h2 class="block-title"><span>02.</span> <span id="step2Title">Твои расходы</span></h2>
-      <p class="section-lead" id="step2Lead">Материалы — на клиента. Аренда и прочее — за месяц.</p>
       <div class="stack">
         <label class="field">
           <span>Материалы на одного клиента, ₽</span>
@@ -142,6 +133,14 @@
           <span id="otherLabel">Прочие расходы за месяц, ₽</span>
           <input type="number" id="other" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
+        <label class="field pro-only" hidden>
+          <span>Зарплата / помощник за месяц, ₽</span>
+          <input type="number" id="payroll" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
+        </label>
+        <label class="field pro-only" hidden>
+          <span>Реклама за месяц, ₽</span>
+          <input type="number" id="ads" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
+        </label>
         <div class="slider-block">
           <div class="slider-head">
             <span>Условная ставка налога</span>
@@ -150,7 +149,7 @@
           <input type="range" id="taxRate" min="0" max="20" step="1" value="0" />
           <div class="slider-hints">
             <span>0%</span>
-            <span>самозанятый 4–6% · УСН</span>
+            <span>самозанятый 4–6%</span>
             <span>20%</span>
           </div>
         </div>
@@ -160,7 +159,7 @@
     <!-- 03 -->
     <section class="block" id="step-3">
       <h2 class="block-title"><span>03.</span> <span id="step3Title">Твой финансовый результат</span></h2>
-      <div class="stats">
+      <div class="stats" id="mainStats">
         <div class="stat">
           <span class="stat-label" id="revenueLabel">Выручка за месяц</span>
           <strong class="stat-value" id="revenue">0 ₽</strong>
@@ -182,15 +181,23 @@
           <strong class="stat-value" id="netHour">—</strong>
         </div>
         <div class="stat pro-only" hidden>
-          <span class="stat-label">Маржа с одного чека</span>
+          <span class="stat-label">Маржа с чека</span>
           <strong class="stat-value" id="marginCheck">—</strong>
+        </div>
+        <div class="stat pro-only" hidden>
+          <span class="stat-label">Аренда от выручки</span>
+          <strong class="stat-value" id="rentShare">—</strong>
+        </div>
+        <div class="stat pro-only" hidden>
+          <span class="stat-label">Остаток за год</span>
+          <strong class="stat-value" id="balanceYear">—</strong>
         </div>
         <div class="stat pro-only point-only" hidden>
           <span class="stat-label" id="balanceYouLabel">Тебе после раздела</span>
           <strong class="stat-value accent-stat" id="balanceYou">—</strong>
         </div>
         <div class="stat pro-only point-only" hidden>
-          <span class="stat-label" id="balancePartnerLabel">Партнёру после раздела</span>
+          <span class="stat-label" id="balancePartnerLabel">Партнёру</span>
           <strong class="stat-value" id="balancePartner">—</strong>
         </div>
       </div>
@@ -202,35 +209,57 @@
       </div>
     </section>
 
-    <!-- 03b -->
-    <section class="block pro-only" id="step-breakeven" hidden>
-      <h2 class="block-title"><span>03b.</span> Точка безубыточности</h2>
-      <p class="section-lead">С какого объёма аренда и фикс уже окупаются — ниже только убыток, выше уже прибыль.</p>
+    <!-- PRO: capacity -->
+    <section class="block pro-only" id="step-capacity" hidden>
+      <h2 class="block-title"><span>03a.</span> Загрузка и ёмкость</h2>
       <div class="stats">
         <div class="stat">
-          <span class="stat-label" id="beClientsLabel">Клиентов до нуля</span>
+          <span class="stat-label">Макс. клиентов в день по времени</span>
+          <strong class="stat-value" id="maxClientsDay">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Загрузка</span>
+          <strong class="stat-value" id="occupancy">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Свободных окошек в день</span>
+          <strong class="stat-value" id="freeSlots">—</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Потенциал выручки при 100%</span>
+          <strong class="stat-value" id="fullPotential">—</strong>
+        </div>
+      </div>
+      <p class="goal-diff" id="capacityHint">Укажи часы в день и время процедуры — посчитаем, сколько реально влезает.</p>
+    </section>
+
+    <!-- PRO: break-even -->
+    <section class="block pro-only" id="step-breakeven" hidden>
+      <h2 class="block-title"><span>03b.</span> Точка безубыточности</h2>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Клиентов до нуля</span>
           <strong class="stat-value" id="beClients">—</strong>
         </div>
         <div class="stat">
-          <span class="stat-label">Минимальный чек при текущей нагрузке</span>
+          <span class="stat-label">Минимальный чек</span>
           <strong class="stat-value" id="beCheck">—</strong>
         </div>
         <div class="stat">
-          <span class="stat-label">Запас над безубыточностью</span>
+          <span class="stat-label">Запас над нулём</span>
           <strong class="stat-value" id="beBuffer">—</strong>
         </div>
         <div class="stat">
-          <span class="stat-label">Фикс. расходы на клиента</span>
+          <span class="stat-label">Фикс на клиента</span>
           <strong class="stat-value" id="fixedPerClient">—</strong>
         </div>
       </div>
-      <p class="goal-diff" id="beHint">Заполни чек и расходы — посчитаем окупаемость.</p>
+      <p class="goal-diff" id="beHint"></p>
     </section>
 
     <!-- 04 -->
     <section class="block" id="step-4">
       <h2 class="block-title"><span>04.</span> <span id="step4Title">Что будет, если повысить цены?</span></h2>
-      <p class="section-lead" id="step4Lead">Посмотри, сколько даст рост чека.</p>
 
       <div class="slider-block">
         <div class="slider-head">
@@ -240,7 +269,16 @@
         <input type="range" id="raise" min="0" max="3000" step="50" value="0" />
       </div>
 
-      <div class="slider-block pro-only" id="extraClientsBlock" hidden style="margin-top: 16px">
+      <div class="slider-block pro-only" id="churnBlock" hidden style="margin-top:14px">
+        <div class="slider-head">
+          <span>Если после роста уйдёт клиентов</span>
+          <strong id="churnLabel">0%</strong>
+        </div>
+        <input type="range" id="churn" min="0" max="50" step="1" value="0" />
+        <p class="field-note">Честный сценарий: цена вверх, часть людей может уйти.</p>
+      </div>
+
+      <div class="slider-block pro-only" id="extraClientsBlock" hidden style="margin-top:14px">
         <div class="slider-head">
           <span id="extraClientsTitle">Доп. клиентов в день</span>
           <strong id="extraClientsLabel">+0</strong>
@@ -251,15 +289,19 @@
       <div class="compare pro-only" id="compare" hidden>
         <div class="compare-card">
           <span class="stat-label">Только цена</span>
-          <strong id="scenarioPrice">+0 ₽/мес</strong>
+          <strong id="scenarioPrice">+0 ₽</strong>
+        </div>
+        <div class="compare-card">
+          <span class="stat-label">Цена с оттоком</span>
+          <strong id="scenarioChurn">+0 ₽</strong>
         </div>
         <div class="compare-card">
           <span class="stat-label">Только клиенты</span>
-          <strong id="scenarioClients">+0 ₽/мес</strong>
+          <strong id="scenarioClients">+0 ₽</strong>
         </div>
         <div class="compare-card compare-best">
-          <span class="stat-label">Оба рычага</span>
-          <strong id="scenarioBoth">+0 ₽/мес</strong>
+          <span class="stat-label">Лучший сценарий</span>
+          <strong id="scenarioBoth">+0 ₽</strong>
         </div>
       </div>
 
@@ -298,9 +340,9 @@
     <section class="block" id="step-5">
       <h2 class="block-title"><span>05.</span> <span id="step5Title">Твоя финансовая цель</span></h2>
 
-      <div class="mini-switch pro-only point-only" id="goalScopeSwitch" hidden role="group" aria-label="Чья цель">
-        <button type="button" class="mini-btn is-active" id="goalEach">Цель на каждую</button>
-        <button type="button" class="mini-btn" id="goalPoint">Цель на точку</button>
+      <div class="mini-switch pro-only point-only" id="goalScopeSwitch" hidden>
+        <button type="button" class="mini-btn is-active" id="goalEach">На каждую</button>
+        <button type="button" class="mini-btn" id="goalPoint">На точку</button>
       </div>
 
       <label class="field">
@@ -308,30 +350,60 @@
         <input type="number" id="goal" value="0" min="0" step="1000" inputmode="numeric" placeholder="0" />
       </label>
 
-      <div class="goal-grid" id="goalGrid">
+      <div class="goal-card" id="goalCheckCard">
+        <span class="stat-label">Необходимый средний чек при сохранении нагрузки</span>
+        <strong class="goal-check" id="neededCheck">0 ₽</strong>
+        <p class="goal-diff" id="checkDiff">Разница с текущим чеком: 0 ₽</p>
+      </div>
+
+      <div class="goal-grid pro-only" id="goalGrid" hidden>
         <div class="goal-card">
-          <span class="stat-label">Необходимый средний чек при сохранении нагрузки</span>
-          <strong class="goal-check" id="neededCheck">0 ₽</strong>
-          <p class="goal-diff" id="checkDiff">Разница с текущим чеком: 0 ₽</p>
-        </div>
-        <div class="goal-card pro-only" id="goalClientsCard" hidden>
-          <span class="stat-label" id="neededClientsLabel">Нужно клиентов в день (чек тот же)</span>
+          <span class="stat-label">Нужно клиентов в день</span>
           <strong class="goal-check" id="neededClients">—</strong>
-          <p class="goal-diff" id="clientsDiff">Разница с текущей нагрузкой: —</p>
+          <p class="goal-diff" id="clientsDiff"></p>
+        </div>
+        <div class="goal-card">
+          <span class="stat-label">Нужный чистый час</span>
+          <strong class="goal-check" id="neededNetHour">—</strong>
+          <p class="goal-diff" id="netHourDiff"></p>
         </div>
       </div>
 
-      <div class="actions-row" id="actionsRow">
-        <button type="button" class="copy-btn" id="copyBtn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2"/>
-            <path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          Скопировать мой результат
-        </button>
-        <button type="button" class="copy-btn secondary pro-only" id="shareBtn2" hidden>Скопировать ссылку</button>
-      </div>
+      <button type="button" class="copy-btn" id="copyBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2"/>
+          <path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Скопировать мой результат
+      </button>
+      <button type="button" class="copy-btn secondary pro-only" id="shareBtn2" hidden style="margin-top:10px">Скопировать ссылку с цифрами</button>
       <p class="copy-hint" id="copyHint" hidden>Скопировано</p>
+    </section>
+
+    <!-- PRO: tips + scenarios -->
+    <section class="block pro-only" id="step-tips" hidden>
+      <h2 class="block-title"><span>06.</span> Подсказки по твоим цифрам</h2>
+      <ul class="tips" id="tipsList"></ul>
+    </section>
+
+    <section class="block pro-only" id="step-scenarios" hidden>
+      <h2 class="block-title"><span>07.</span> Сохранённые сценарии</h2>
+      <p class="section-lead">Сохрани текущие цифры (например «сейчас» и «после прайса») и сравни потом.</p>
+      <div class="scenario-row">
+        <button type="button" class="ghost-btn" id="saveSc1">Сохранить в слот 1</button>
+        <button type="button" class="ghost-btn" id="loadSc1">Открыть слот 1</button>
+        <span class="sc-meta" id="metaSc1">пусто</span>
+      </div>
+      <div class="scenario-row">
+        <button type="button" class="ghost-btn" id="saveSc2">Сохранить в слот 2</button>
+        <button type="button" class="ghost-btn" id="loadSc2">Открыть слот 2</button>
+        <span class="sc-meta" id="metaSc2">пусто</span>
+      </div>
+      <div class="scenario-row">
+        <button type="button" class="ghost-btn" id="saveSc3">Сохранить в слот 3</button>
+        <button type="button" class="ghost-btn" id="loadSc3">Открыть слот 3</button>
+        <span class="sc-meta" id="metaSc3">пусто</span>
+      </div>
     </section>
 
     <footer class="foot">

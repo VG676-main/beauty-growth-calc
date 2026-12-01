@@ -1,13 +1,17 @@
 const $ = (id) => document.getElementById(id);
-const STORAGE_KEY = "tochka-rosta-v5";
+const STORAGE_KEY = "tochka-rosta-v6";
+const SCENARIO_KEY = "tochka-rosta-scenarios-v6";
 
 /**
- * Обычная — один мастер, простой путь как в скринах (+ день/неделя).
- * Про / один — те же формулы + безубыточность, рычаги, чистый час.
- * Про / вдвоём — клиенты и выручка на ВСЮ точку, аренда общая, остаток делится.
+ * Ordinary = screenshot math/layout (4 inputs, tax, 4 KPIs, price raise, goal check).
+ * Pro = + week sync, hours/capacity, payroll/ads, churn, dual levers, BE, tips, scenarios, point split.
  *
- * clientsWeek = clientsDay * daysPerWeek
+ * Fixed costs = rent + other + payroll + ads
  * clientsMonth = clientsDay * workDays
+ * revenue = check * clientsMonth
+ * tax = revenue * taxPct/100
+ * expenses = materials*clientsMonth + fixed + tax
+ * balance = revenue - expenses
  */
 
 const FIELD_IDS = [
@@ -17,14 +21,19 @@ const FIELD_IDS = [
   "daysPerWeek",
   "workDays",
   "procMin",
+  "hoursDay",
+  "cac",
   "nameA",
   "nameB",
   "splitA",
   "materials",
   "rent",
   "other",
+  "payroll",
+  "ads",
   "taxRate",
   "raise",
+  "churn",
   "extraClients",
   "goal",
 ];
@@ -34,26 +43,23 @@ const els = Object.fromEntries(
     ...FIELD_IDS,
     "editionSimple",
     "editionPro",
+    "editionDesc",
     "bizMaster",
     "bizPoint",
     "bizChooser",
-    "contextText",
     "clientsDayLabel",
     "clientsWeekLabel",
     "clientsMathNote",
     "step1Title",
-    "step1Lead",
     "step2Title",
-    "step2Lead",
     "step3Title",
     "step4Title",
-    "step4Lead",
     "step5Title",
     "rentLabel",
     "otherLabel",
     "taxLabel",
     "raiseLabel",
-    "extraClientsBlock",
+    "churnLabel",
     "extraClientsTitle",
     "extraClientsLabel",
     "revenue",
@@ -62,12 +68,24 @@ const els = Object.fromEntries(
     "perHour",
     "netHour",
     "marginCheck",
+    "rentShare",
+    "balanceYear",
     "balanceYou",
     "balancePartner",
     "balanceYouLabel",
     "balancePartnerLabel",
     "revenueLabel",
     "balanceLabel",
+    "maxClientsDay",
+    "occupancy",
+    "freeSlots",
+    "fullPotential",
+    "capacityHint",
+    "beClients",
+    "beCheck",
+    "beBuffer",
+    "fixedPerClient",
+    "beHint",
     "revCurrent",
     "revRaised",
     "revRaisedLabel",
@@ -77,43 +95,44 @@ const els = Object.fromEntries(
     "extraYear",
     "extraMonthLabel",
     "scenarioPrice",
+    "scenarioChurn",
     "scenarioClients",
     "scenarioBoth",
     "betterHint",
     "extraYouHint",
-    "compare",
     "neededCheck",
     "checkDiff",
     "neededClients",
-    "neededClientsLabel",
     "clientsDiff",
-    "goalClientsCard",
+    "neededNetHour",
+    "netHourDiff",
     "goalScopeSwitch",
     "goalEach",
     "goalPoint",
     "goalLabel",
     "goalGrid",
-    "beClients",
-    "beClientsLabel",
-    "beCheck",
-    "beBuffer",
-    "fixedPerClient",
-    "beHint",
-    "breakdown",
+    "goalCheckCard",
     "breakdownBars",
     "breakdownNote",
     "splitBPill",
     "splitEvenBtn",
-    "partnerBox",
+    "tipsList",
+    "metaSc1",
+    "metaSc2",
+    "metaSc3",
+    "saveSc1",
+    "loadSc1",
+    "saveSc2",
+    "loadSc2",
+    "saveSc3",
+    "loadSc3",
     "copyBtn",
     "copyHint",
     "shareBtn",
     "shareBtn2",
     "resetBtn",
-    "saveHint",
     "heroSub",
     "footText",
-    "actionsRow",
   ].map((id) => [id, $(id)])
 );
 
@@ -126,18 +145,18 @@ const state = {
 let syncLock = false;
 
 function num(el) {
-  const v = Number(el.value);
+  const v = Number(el?.value);
   return Number.isFinite(v) ? v : 0;
 }
 
 function text(el, fallback) {
-  const v = (el.value || "").trim();
+  const v = (el?.value || "").trim();
   return v || fallback;
 }
 
-function roundTo(value, digits) {
-  const f = 10 ** digits;
-  return Math.round(value * f) / f;
+function roundTo(v, d) {
+  const f = 10 ** d;
+  return Math.round(v * f) / f;
 }
 
 function formatRub(value, { signed = false } = {}) {
@@ -151,22 +170,17 @@ function formatRub(value, { signed = false } = {}) {
 }
 
 function formatNum(value, digits = 1) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return "—";
-  return roundTo(n, digits).toLocaleString("ru-RU", {
+  if (!Number.isFinite(value)) return "—";
+  return roundTo(value, digits).toLocaleString("ru-RU", {
     maximumFractionDigits: digits,
     minimumFractionDigits: 0,
   });
 }
 
-function daysPerWeekSafe() {
-  return Math.max(num(els.daysPerWeek), 1);
-}
-
 function syncClients(source) {
-  if (syncLock) return;
+  if (syncLock || state.edition !== "pro") return;
   syncLock = true;
-  const dpw = daysPerWeekSafe();
+  const dpw = Math.max(num(els.daysPerWeek), 1);
   if (source === "week") {
     els.clientsDay.value = String(roundTo(num(els.clientsWeek) / dpw, 2));
   } else {
@@ -175,11 +189,20 @@ function syncClients(source) {
   syncLock = false;
 }
 
-function computeBalance({ check, clientsMonth, materials, rent, other, taxPct }) {
+function computeBalance({
+  check,
+  clientsMonth,
+  materials,
+  rent,
+  other,
+  payroll,
+  ads,
+  taxPct,
+}) {
   const revenue = check * clientsMonth;
   const materialsTotal = materials * clientsMonth;
   const tax = revenue * (taxPct / 100);
-  const fixed = rent + other;
+  const fixed = rent + other + payroll + ads;
   const expenses = materialsTotal + fixed + tax;
   const balance = revenue - expenses;
   const unitMargin = check * (1 - taxPct / 100) - materials;
@@ -195,25 +218,11 @@ function computeBalance({ check, clientsMonth, materials, rent, other, taxPct })
   };
 }
 
-function updateContext() {
-  const a = text(els.nameA, "Ты");
-  const b = text(els.nameB, "Партнёр");
-  if (state.edition === "simple") {
-    els.contextText.textContent =
-      "Сейчас: обычная версия — считаем одного мастера, без сложных блоков.";
-  } else if (state.biz === "master") {
-    els.contextText.textContent =
-      "Сейчас: Про → один мастер. Весь остаток тебе, аренда только твоя.";
-  } else {
-    els.contextText.textContent = `Сейчас: Про → точка вдвоём (${a} / ${b}). Аренда общая, клиенты на всю точку, остаток делится.`;
-  }
-}
-
 function setEdition(edition) {
   state.edition = edition;
+  document.body.dataset.edition = edition;
   els.editionSimple.classList.toggle("is-active", edition === "simple");
   els.editionPro.classList.toggle("is-active", edition === "pro");
-  document.body.dataset.edition = edition;
 
   document.querySelectorAll(".pro-only").forEach((node) => {
     if (node.classList.contains("point-only")) return;
@@ -221,33 +230,35 @@ function setEdition(edition) {
   });
 
   els.bizChooser.hidden = edition !== "pro";
+  els.shareBtn2.hidden = edition !== "pro";
+  els.goalGrid.hidden = edition !== "pro";
 
   if (edition === "simple") {
     state.biz = "master";
+    els.editionDesc.textContent =
+      "Классический разбор: показатели → расходы → результат → рост цены → цель.";
     els.heroSub.textContent = "Узнай свою финансовую точку роста, дорогой мастер";
     els.footText.textContent = "Считай → поднимай чек → расти без выгорания";
-    els.step4Lead.textContent = "Посмотри, сколько даст рост чека.";
+    els.step4Title.textContent = "Что будет, если повысить цены?";
     els.revRaisedLabel.textContent = "Выручка после повышения";
     els.extraMonthLabel.textContent =
       "Дополнительный остаток за месяц после условного налога";
-    els.actionsRow.classList.remove("actions-row");
-    els.shareBtn2.hidden = true;
-    els.goalGrid.classList.remove("goal-grid");
+    // keep goal card full width like screenshots
+    els.goalCheckCard.style.marginTop = "18px";
   } else {
-    els.heroSub.textContent = "Глубокий разбор: один мастер или общая точка";
-    els.footText.textContent = "Считай → выбирай рычаг → держи маржу";
-    els.step4Lead.textContent = "Сравни два рычага: поднять цену или взять больше клиентов.";
+    els.editionDesc.textContent =
+      "Расширенный разбор: загрузка, безубыточность, отток после прайса, точка вдвоём, сценарии.";
+    els.heroSub.textContent = "Глубокий разбор для мастера или точки вдвоём";
+    els.footText.textContent = "Считай → сравнивай сценарии → держи маржу";
+    els.step4Title.textContent = "Что даст рост?";
     els.revRaisedLabel.textContent = "Выручка после роста";
-    els.extraMonthLabel.textContent =
-      "Доп. остаток за месяц после налога (цена + клиенты)";
-    els.actionsRow.classList.add("actions-row");
-    els.shareBtn2.hidden = false;
-    els.goalGrid.classList.add("goal-grid");
+    els.extraMonthLabel.textContent = "Доп. остаток за месяц после налога";
   }
 
   setBiz(state.biz, { silent: true });
   calc();
   persist();
+  refreshScenarioMeta();
 }
 
 function setBiz(biz, { silent = false } = {}) {
@@ -263,15 +274,10 @@ function setBiz(biz, { silent = false } = {}) {
   const a = text(els.nameA, "Ты");
   const b = text(els.nameB, "Партнёр");
 
-  if (biz === "point" && state.edition === "pro") {
+  if (showPoint) {
     els.step1Title.textContent = "Показатели точки";
-    els.step1Lead.textContent =
-      "Клиентов считайте на всю точку (вы обе вместе). День и неделя синхронизируются.";
     els.step2Title.textContent = "Расходы точки";
-    els.step2Lead.textContent =
-      "Аренда и прочие фикс — общие. Материалы всё равно на каждого клиента.";
     els.step3Title.textContent = "Результат точки";
-    els.step4Title.textContent = "Что даст рост точке?";
     els.step5Title.textContent = "Финансовая цель";
     els.rentLabel.textContent = "Аренда помещения за месяц (общая), ₽";
     els.otherLabel.textContent = "Прочие расходы точки за месяц, ₽";
@@ -289,17 +295,10 @@ function setBiz(biz, { silent = false } = {}) {
   } else {
     els.step1Title.textContent =
       state.edition === "simple" ? "Твои текущие показатели" : "Текущие показатели";
-    els.step1Lead.textContent =
-      "Введи средние цифры. День и неделя связаны: меняешь одно — второе пересчитается.";
     els.step2Title.textContent =
       state.edition === "simple" ? "Твои расходы" : "Расходы";
-    els.step2Lead.textContent = "Материалы — на клиента. Аренда и прочее — за месяц.";
     els.step3Title.textContent =
       state.edition === "simple" ? "Твой финансовый результат" : "Финансовый результат";
-    els.step4Title.textContent =
-      state.edition === "simple"
-        ? "Что будет, если повысить цены?"
-        : "Что даст рост?";
     els.step5Title.textContent =
       state.edition === "simple" ? "Твоя финансовая цель" : "Финансовая цель";
     els.rentLabel.textContent = "Аренда за месяц, ₽";
@@ -312,10 +311,6 @@ function setBiz(biz, { silent = false } = {}) {
     els.goalLabel.textContent = "Сколько хочешь получать в месяц после расходов?";
   }
 
-  els.neededClientsLabel.textContent = "Нужно клиентов в день (чек тот же)";
-  els.beClientsLabel.textContent = "Клиентов до нуля";
-  updateContext();
-
   if (!silent) {
     calc();
     persist();
@@ -326,46 +321,129 @@ function setGoalScope(scope) {
   state.goalScope = scope;
   els.goalEach.classList.toggle("is-active", scope === "each");
   els.goalPoint.classList.toggle("is-active", scope === "point");
-  if (state.biz === "point" && state.edition === "pro") {
-    const a = text(els.nameA, "Ты");
-    els.goalLabel.textContent =
-      scope === "each"
-        ? `Сколько хочет получать ${a} в месяц после расходов?`
-        : "Сколько хотите на всю точку после расходов?";
-  }
+  setBiz(state.biz, { silent: true });
   calc();
   persist();
 }
 
 function getInputs() {
+  const payroll = state.edition === "pro" ? num(els.payroll) : 0;
+  const ads = state.edition === "pro" ? num(els.ads) : 0;
+  const hoursDay = state.edition === "pro" ? num(els.hoursDay) : 0;
+  const cac = state.edition === "pro" ? num(els.cac) : 0;
+  const churn = state.edition === "pro" ? num(els.churn) : 0;
+  const extraClients = state.edition === "pro" ? num(els.extraClients) : 0;
+  const daysPerWeek = Math.max(num(els.daysPerWeek) || 5, 1);
+
   return {
     avgCheck: num(els.avgCheck),
     clientsDay: num(els.clientsDay),
     clientsWeek: num(els.clientsWeek),
-    daysPerWeek: daysPerWeekSafe(),
+    daysPerWeek,
     workDays: num(els.workDays),
     procMin: num(els.procMin),
+    hoursDay,
+    cac,
     nameA: text(els.nameA, "Ты"),
     nameB: text(els.nameB, "Партнёр"),
     splitA: Math.min(Math.max(num(els.splitA), 0), 100),
     materials: num(els.materials),
     rent: num(els.rent),
     other: num(els.other),
+    payroll,
+    ads,
     taxPct: num(els.taxRate),
     raise: num(els.raise),
-    extraClients: num(els.extraClients),
+    churn,
+    extraClients,
     goal: num(els.goal),
   };
+}
+
+function buildTips(i, base, cap) {
+  const tips = [];
+  if (base.revenue <= 0) {
+    tips.push({
+      cls: "",
+      text: "Заполни чек, клиентов и дни — появятся персональные выводы.",
+    });
+    return tips;
+  }
+
+  const rentPct = base.revenue > 0 ? (i.rent / base.revenue) * 100 : 0;
+  const matPct = i.avgCheck > 0 ? (i.materials / i.avgCheck) * 100 : 0;
+
+  if (rentPct > 30) {
+    tips.push({
+      cls: "warn",
+      text: `Аренда съедает ${formatNum(rentPct, 0)}% выручки. Для точки в центре Москвы нормально держать цель ближе к 15–25% — смотрите чек и загрузку.`,
+    });
+  } else if (rentPct > 0) {
+    tips.push({
+      cls: "good",
+      text: `Аренда = ${formatNum(rentPct, 0)}% выручки — выглядит управляемо.`,
+    });
+  }
+
+  if (matPct > 25) {
+    tips.push({
+      cls: "warn",
+      text: `Материалы = ${formatNum(matPct, 0)}% чека. Имеет смысл пересмотреть закуп или состав услуги.`,
+    });
+  }
+
+  if (cap.occupancy != null) {
+    if (cap.occupancy < 60) {
+      tips.push({
+        cls: "warn",
+        text: `Загрузка ${formatNum(cap.occupancy, 0)}%. Есть запас по окошкам — рост через записи часто выгоднее, чем только прайс.`,
+      });
+    } else if (cap.occupancy > 90) {
+      tips.push({
+        cls: "good",
+        text: `Загрузка ${formatNum(cap.occupancy, 0)}%. Почти потолок по времени — логичнее поднимать чек, а не добивать ещё клиентов.`,
+      });
+    } else {
+      tips.push({
+        cls: "good",
+        text: `Загрузка ${formatNum(cap.occupancy, 0)}% — здоровый диапазон, можно комбинировать цену и лёгкий рост потока.`,
+      });
+    }
+  }
+
+  if (base.unitMargin <= 0 && i.avgCheck > 0) {
+    tips.push({
+      cls: "warn",
+      text: "Маржа с клиента ≤ 0. Пока так, наращивать объём бессмысленно — сначала чек или материалы.",
+    });
+  }
+
+  if (i.cac > 0 && base.unitMargin > 0) {
+    const payback = i.cac / base.unitMargin;
+    tips.push({
+      cls: payback <= 1 ? "good" : "warn",
+      text: `Окупаемость рекламы: новый клиент «возвращает» CAC примерно за ${formatNum(
+        payback,
+        1
+      )} визита(ов).`,
+    });
+  }
+
+  if (state.biz === "point") {
+    tips.push({
+      cls: "",
+      text: `Раздел: ${i.nameA} ${i.splitA}% / ${i.nameB} ${
+        100 - i.splitA
+      }%. Считайте клиентов на всю точку, не «на каждую отдельно».`,
+    });
+  }
+
+  return tips;
 }
 
 function calc() {
   const i = getInputs();
   const clientsMonth = i.clientsDay * i.workDays;
-  const splitB = 100 - i.splitA;
-
-  els.splitBPill.textContent = `${formatNum(splitB, 0)}%`;
-  els.balanceYouLabel.textContent = `${i.nameA}: после раздела`;
-  els.balancePartnerLabel.textContent = `${i.nameB}: после раздела`;
 
   const base = computeBalance({
     check: i.avgCheck,
@@ -373,10 +451,13 @@ function calc() {
     materials: i.materials,
     rent: i.rent,
     other: i.other,
+    payroll: i.payroll,
+    ads: i.ads,
     taxPct: i.taxPct,
   });
 
-  const splitYou = state.edition === "pro" && state.biz === "point" ? i.splitA / 100 : 1;
+  const splitYou =
+    state.edition === "pro" && state.biz === "point" ? i.splitA / 100 : 1;
   const balanceYou = base.balance * splitYou;
   const balancePartner = base.balance - balanceYou;
 
@@ -387,35 +468,71 @@ function calc() {
   const perHour = i.procMin > 0 ? i.avgCheck / (i.procMin / 60) : 0;
   const netHour = hoursMonth > 0 ? base.balance / hoursMonth : 0;
   const marginCheck = i.avgCheck - i.materials - i.avgCheck * (i.taxPct / 100);
+  const rentShare = base.revenue > 0 ? (i.rent / base.revenue) * 100 : null;
 
-  if (i.workDays > 0 && clientsMonth > 0) {
-    els.clientsMathNote.textContent = `В месяц ≈ ${formatNum(
-      clientsMonth,
-      1
-    )} клиентов (${formatNum(i.clientsDay, 2)}/день · ${formatNum(
-      i.clientsWeek,
-      1
-    )}/нед)`;
-  } else {
-    els.clientsMathNote.textContent =
-      "Введи клиентов в день или за неделю — второе поле подстроится. Месяц = день × раб. дни.";
-  }
-
+  els.splitBPill.textContent = `${formatNum(100 - i.splitA, 0)}%`;
   els.taxLabel.textContent = `${i.taxPct}%`;
   els.raiseLabel.textContent = `+${i.raise.toLocaleString("ru-RU")} ₽`;
+  els.churnLabel.textContent = `${i.churn}%`;
   els.extraClientsLabel.textContent = `+${formatNum(i.extraClients, 1)}`;
+
+  if (state.edition === "pro") {
+    if (i.workDays > 0 && clientsMonth > 0) {
+      els.clientsMathNote.textContent = `В месяц ≈ ${formatNum(
+        clientsMonth,
+        1
+      )} клиентов (${formatNum(i.clientsDay, 2)}/день · ${formatNum(
+        i.clientsWeek,
+        1
+      )}/нед)`;
+    } else {
+      els.clientsMathNote.textContent =
+        "День и неделя синхронизируются. Месяц = клиенты в день × раб. дни.";
+    }
+  }
 
   els.revenue.textContent = formatRub(base.revenue);
   els.expenses.textContent = formatRub(base.expenses);
   els.balance.textContent = formatRub(base.balance);
-  els.perHour.textContent = i.procMin > 0 ? formatRub(perHour) : "—";
+  els.perHour.textContent = i.procMin > 0 ? formatRub(perHour) : state.edition === "simple" ? formatRub(0) : "—";
   els.netHour.textContent = hoursMonth > 0 ? formatRub(netHour) : "—";
   els.marginCheck.textContent = i.avgCheck > 0 ? formatRub(marginCheck) : "—";
+  els.rentShare.textContent = rentShare == null ? "—" : `${formatNum(rentShare, 0)}%`;
+  els.balanceYear.textContent = formatRub(base.balance * 12);
   els.balanceYou.textContent = formatRub(balanceYou);
   els.balancePartner.textContent = formatRub(balancePartner);
+  els.balanceYouLabel.textContent = `${i.nameA}: после раздела`;
+  els.balancePartnerLabel.textContent = `${i.nameB}: после раздела`;
 
-  if (state.edition === "pro") renderBreakdown(base);
+  // capacity
+  let maxClientsDay = null;
+  let occupancy = null;
+  let freeSlots = null;
+  let fullPotential = null;
+  if (i.hoursDay > 0 && i.procMin > 0) {
+    maxClientsDay = (i.hoursDay * 60) / i.procMin;
+    occupancy = maxClientsDay > 0 ? (i.clientsDay / maxClientsDay) * 100 : null;
+    freeSlots = Math.max(maxClientsDay - i.clientsDay, 0);
+    fullPotential = i.avgCheck * maxClientsDay * i.workDays;
+  }
+  els.maxClientsDay.textContent =
+    maxClientsDay == null ? "—" : formatNum(maxClientsDay, 1);
+  els.occupancy.textContent =
+    occupancy == null ? "—" : `${formatNum(Math.min(occupancy, 999), 0)}%`;
+  els.freeSlots.textContent = freeSlots == null ? "—" : formatNum(freeSlots, 1);
+  els.fullPotential.textContent =
+    fullPotential == null ? "—" : formatRub(fullPotential);
+  els.capacityHint.textContent =
+    maxClientsDay == null
+      ? "Укажи рабочие часы в день и время процедуры."
+      : occupancy > 100
+        ? "Факт клиентов больше ёмкости по времени — либо часы занижены, либо процедуры короче."
+        : `При ${formatNum(i.hoursDay, 1)} ч/день максимум ≈ ${formatNum(
+            maxClientsDay,
+            1
+          )} клиентов.`;
 
+  // break-even
   let beDay = null;
   let beWeek = null;
   let beCheck = null;
@@ -430,15 +547,13 @@ function calc() {
       beCheck = (base.fixed / base.clientsMonth + i.materials) / taxFactor;
     }
   }
-
   els.beClients.textContent =
     beDay == null
       ? "—"
-      : `${formatNum(beDay, 2)} / день · ${formatNum(beWeek, 1)} / нед`;
+      : `${formatNum(beDay, 2)}/день · ${formatNum(beWeek, 1)}/нед`;
   els.beCheck.textContent = beCheck == null ? "—" : formatRub(beCheck);
   els.fixedPerClient.textContent =
     base.clientsMonth > 0 ? formatRub(base.fixed / base.clientsMonth) : "—";
-
   if (beDay != null && i.clientsDay > 0) {
     const bufferPct = ((i.clientsDay - beDay) / beDay) * 100;
     els.beBuffer.textContent = `${bufferPct >= 0 ? "+" : ""}${formatNum(bufferPct, 0)}%`;
@@ -447,54 +562,76 @@ function calc() {
   } else {
     els.beBuffer.textContent = "—";
   }
+  els.beHint.textContent =
+    beDay == null
+      ? "Заполни чек и расходы — покажем окупаемость."
+      : `Нуль с ≈ ${formatNum(beDay, 1)} клиентов в день.`;
 
-  if (base.unitMargin <= 0 && i.avgCheck > 0) {
-    els.beHint.textContent =
-      "Маржа с клиента ≤ 0: сначала поднимите чек или снизьте материалы/налог.";
-  } else if (beDay != null) {
-    els.beHint.textContent = `Окупаемость с ≈ ${formatNum(beDay, 1)} клиентов в день (≈ ${formatNum(
-      beWeek,
-      1
-    )} за неделю)${state.biz === "point" ? " на всю точку" : ""}.`;
-  } else {
-    els.beHint.textContent = "Заполни чек, дни и расходы — покажем окупаемость.";
-  }
+  if (state.edition === "pro") renderBreakdown(base, i);
 
-  const extraMonthClients = i.extraClients * i.workDays;
+  // scenarios
+  const clientsAfterChurn = i.clientsDay * (1 - i.churn / 100);
   const onlyPrice = computeBalance({
     check: i.avgCheck + i.raise,
     clientsMonth: base.clientsMonth,
     materials: i.materials,
     rent: i.rent,
     other: i.other,
+    payroll: i.payroll,
+    ads: i.ads,
+    taxPct: i.taxPct,
+  });
+  const priceWithChurn = computeBalance({
+    check: i.avgCheck + i.raise,
+    clientsMonth: clientsAfterChurn * i.workDays,
+    materials: i.materials,
+    rent: i.rent,
+    other: i.other,
+    payroll: i.payroll,
+    ads: i.ads,
     taxPct: i.taxPct,
   });
   const onlyClients = computeBalance({
     check: i.avgCheck,
-    clientsMonth: base.clientsMonth + extraMonthClients,
+    clientsMonth: (i.clientsDay + i.extraClients) * i.workDays,
     materials: i.materials,
     rent: i.rent,
     other: i.other,
+    payroll: i.payroll,
+    ads: i.ads,
     taxPct: i.taxPct,
   });
   const both = computeBalance({
     check: i.avgCheck + i.raise,
-    clientsMonth: base.clientsMonth + extraMonthClients,
+    clientsMonth: (clientsAfterChurn + i.extraClients) * i.workDays,
     materials: i.materials,
     rent: i.rent,
     other: i.other,
+    payroll: i.payroll,
+    ads: i.ads,
     taxPct: i.taxPct,
   });
 
-  const growth = state.edition === "simple" ? onlyPrice : both;
   const dPrice = onlyPrice.balance - base.balance;
+  const dChurn = priceWithChurn.balance - base.balance;
   const dClients = onlyClients.balance - base.balance;
   const dBoth = both.balance - base.balance;
+
+  // Ordinary: only price raise, no churn (screenshot behavior)
+  const growth = state.edition === "simple" ? onlyPrice : both;
   const dShow = state.edition === "simple" ? dPrice : dBoth;
 
   els.scenarioPrice.textContent = formatRub(dPrice, { signed: true }) + "/мес";
+  els.scenarioChurn.textContent = formatRub(dChurn, { signed: true }) + "/мес";
   els.scenarioClients.textContent = formatRub(dClients, { signed: true }) + "/мес";
-  els.scenarioBoth.textContent = formatRub(dBoth, { signed: true }) + "/мес";
+
+  const best = [
+    { name: "цена", v: dPrice },
+    { name: "цена с оттоком", v: dChurn },
+    { name: "клиенты", v: dClients },
+    { name: "комбо", v: dBoth },
+  ].sort((a, b) => b.v - a.v)[0];
+  els.scenarioBoth.textContent = `${best.name}: ${formatRub(best.v, { signed: true })}`;
 
   els.revCurrent.textContent = formatRub(base.revenue);
   els.revRaised.textContent = formatRub(growth.revenue);
@@ -505,29 +642,24 @@ function calc() {
   els.extraYear.textContent = formatRub(dShow * 12);
 
   if (state.edition === "pro") {
-    if (i.raise > 0 || i.extraClients > 0) {
-      if (dPrice === dClients) {
-        els.betterHint.textContent = "Оба рычага дают похожий эффект.";
-      } else if (dPrice > dClients) {
-        els.betterHint.textContent = `Сильнее цена: на ${formatRub(
-          dPrice - dClients
-        )}/мес больше, чем только поток.`;
-      } else {
-        els.betterHint.textContent = `Сильнее поток: на ${formatRub(
-          dClients - dPrice
-        )}/мес больше, чем только цена.`;
-      }
+    if (i.raise > 0 || i.extraClients > 0 || i.churn > 0) {
+      els.betterHint.textContent = `Сейчас лучший ход: «${best.name}» → ${formatRub(
+        best.v,
+        { signed: true }
+      )}/мес.`;
     } else {
-      els.betterHint.textContent = "Двинь слайдеры — увидишь выгодный рычаг.";
+      els.betterHint.textContent =
+        "Двинь слайдеры цены, оттока и клиентов — сравним сценарии.";
     }
     if (state.biz === "point") {
       els.extraYouHint.textContent = `Из прироста ${i.nameA}: ${formatRub(
         dShow * splitYou,
         { signed: true }
-      )}/мес · ${i.nameB}: ${formatRub(dShow * (1 - splitYou), { signed: true })}/мес.`;
+      )} · ${i.nameB}: ${formatRub(dShow * (1 - splitYou), { signed: true })}`;
     }
   }
 
+  // goals
   let targetBalance = i.goal;
   if (state.edition === "pro" && state.biz === "point" && state.goalScope === "each") {
     targetBalance = splitYou > 0 ? i.goal / splitYou : i.goal * 2;
@@ -543,31 +675,49 @@ function calc() {
       (targetBalance + base.fixed + i.materials * base.clientsMonth) /
       (base.clientsMonth * taxFactor);
   }
-
   if (i.workDays > 0 && base.unitMargin > 0) {
     const neededClientsMonth = (targetBalance + base.fixed) / base.unitMargin;
     neededDay = neededClientsMonth / i.workDays;
     neededWeek = neededDay * i.daysPerWeek;
   }
 
-  els.neededCheck.textContent = base.clientsMonth > 0 ? formatRub(neededCheck) : "—";
+  els.neededCheck.textContent =
+    base.clientsMonth > 0 ? formatRub(neededCheck) : state.edition === "simple" ? formatRub(0) : "—";
   els.checkDiff.textContent =
     base.clientsMonth > 0
       ? `Разница с текущим чеком: ${formatRub(neededCheck - i.avgCheck)}`
-      : "Сначала укажи клиентов и рабочие дни";
+      : state.edition === "simple"
+        ? "Разница с текущим чеком: 0 ₽"
+        : "Сначала укажи клиентов и дни";
 
   if (neededDay != null) {
-    els.neededClients.textContent = `${formatNum(neededDay, 2)} / день`;
-    els.clientsDiff.textContent = `≈ ${formatNum(neededWeek, 1)} за неделю · разница ${formatNum(
+    els.neededClients.textContent = `${formatNum(neededDay, 2)}`;
+    els.clientsDiff.textContent = `≈ ${formatNum(neededWeek, 1)}/нед · Δ ${formatNum(
       neededDay - i.clientsDay,
       2
-    )} в день`;
+    )}`;
   } else {
     els.neededClients.textContent = "—";
-    els.clientsDiff.textContent = "Нужны дни и положительная маржа с клиента";
+    els.clientsDiff.textContent = "";
   }
 
-  updateContext();
+  const neededNet =
+    hoursMonth > 0 ? targetBalance / hoursMonth : i.procMin > 0 && neededDay != null && i.workDays > 0
+      ? targetBalance / ((neededDay * i.workDays * i.procMin) / 60)
+      : null;
+  els.neededNetHour.textContent = neededNet == null ? "—" : formatRub(neededNet);
+  els.netHourDiff.textContent =
+    neededNet == null || !hoursMonth
+      ? ""
+      : `Сейчас чистый час ${formatRub(netHour)}`;
+
+  // tips
+  if (state.edition === "pro") {
+    const tips = buildTips(i, base, { occupancy });
+    els.tipsList.innerHTML = tips
+      .map((t) => `<li class="${t.cls}">${t.text}</li>`)
+      .join("");
+  }
 
   return {
     ...i,
@@ -582,21 +732,24 @@ function calc() {
     balancePartner,
     perHour,
     netHour,
+    dShow,
     dPrice,
+    dChurn,
     dClients,
-    dBoth: dShow,
     neededCheck,
     neededDay,
     neededWeek,
   };
 }
 
-function renderBreakdown(base) {
+function renderBreakdown(base, i) {
   const parts = [
-    { name: "Материалы", value: base.materialsTotal, color: "#0e6b6a" },
-    { name: "Аренда", value: num(els.rent), color: "#d4a84b" },
-    { name: "Прочее", value: num(els.other), color: "#6b7c7c" },
-    { name: "Налог", value: base.tax, color: "#c45c4a" },
+    { name: "Материалы", value: base.materialsTotal, color: "#8f5e5b" },
+    { name: "Аренда", value: i.rent, color: "#c9a36a" },
+    { name: "Прочее", value: i.other, color: "#7a6f70" },
+    { name: "Зарплата", value: i.payroll, color: "#6a7f8a" },
+    { name: "Реклама", value: i.ads, color: "#5c7a6a" },
+    { name: "Налог", value: base.tax, color: "#a45c4a" },
   ];
   const total = parts.reduce((s, p) => s + Math.max(p.value, 0), 0);
   if (total <= 0) {
@@ -608,10 +761,9 @@ function renderBreakdown(base) {
     .filter((p) => p.value > 0)
     .map((p) => {
       const pct = (p.value / total) * 100;
-      return `<div class="bd-row">
-        <div class="bd-meta"><span>${p.name}</span><strong>${formatRub(p.value)} · ${formatNum(pct, 0)}%</strong></div>
-        <div class="bar track"><div class="bar fill" style="width:${pct}%;background:${p.color}"></div></div>
-      </div>`;
+      return `<div class="bd-row"><div class="bd-meta"><span>${p.name}</span><strong>${formatRub(
+        p.value
+      )} · ${formatNum(pct, 0)}%</strong></div><div class="bar track"><div class="bar fill" style="width:${pct}%;background:${p.color}"></div></div></div>`;
     })
     .join("");
   els.breakdownNote.textContent = `Всего расходов: ${formatRub(total)}`;
@@ -634,15 +786,14 @@ function applyState(data) {
   FIELD_IDS.forEach((id) => {
     if (data[id] != null && els[id]) els[id].value = data[id];
   });
-  if (num(els.clientsDay) > 0 && num(els.clientsWeek) === 0) syncClients("day");
-  else if (num(els.clientsWeek) > 0 && num(els.clientsDay) === 0) syncClients("week");
-  else syncClients("day");
-
+  if (state.edition === "pro" || data.edition === "pro") {
+    if (num(els.clientsDay) > 0) syncClients("day");
+    else if (num(els.clientsWeek) > 0) syncClients("week");
+  }
   if (data.goalScope === "each" || data.goalScope === "point") state.goalScope = data.goalScope;
   if (data.biz === "master" || data.biz === "point") state.biz = data.biz;
-  if (data.edition === "simple" || data.edition === "pro") {
-    setEdition(data.edition);
-  } else {
+  if (data.edition === "simple" || data.edition === "pro") setEdition(data.edition);
+  else {
     setBiz(state.biz, { silent: true });
     els.goalEach.classList.toggle("is-active", state.goalScope === "each");
     els.goalPoint.classList.toggle("is-active", state.goalScope === "point");
@@ -653,9 +804,8 @@ function applyState(data) {
 function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(getState()));
-    els.saveHint.textContent = "Цифры сохранены в этом браузере";
   } catch {
-    els.saveHint.textContent = "Локальное сохранение недоступно";
+    /* ignore */
   }
 }
 
@@ -663,8 +813,8 @@ function loadSaved() {
   try {
     const raw =
       localStorage.getItem(STORAGE_KEY) ||
-      localStorage.getItem("tochka-rosta-v4") ||
-      localStorage.getItem("tochka-rosta-v3");
+      localStorage.getItem("tochka-rosta-v5") ||
+      localStorage.getItem("tochka-rosta-v4");
     if (!raw) return false;
     applyState(JSON.parse(raw));
     return true;
@@ -673,9 +823,49 @@ function loadSaved() {
   }
 }
 
+function readScenarios() {
+  try {
+    return JSON.parse(localStorage.getItem(SCENARIO_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function writeScenarios(obj) {
+  localStorage.setItem(SCENARIO_KEY, JSON.stringify(obj));
+}
+
+function refreshScenarioMeta() {
+  const sc = readScenarios();
+  [1, 2, 3].forEach((n) => {
+    const item = sc[`s${n}`];
+    els[`metaSc${n}`].textContent = item
+      ? `${item.label || "слот"} · ${new Date(item.at).toLocaleString("ru-RU")}`
+      : "пусто";
+  });
+}
+
+function saveScenario(n) {
+  const label = prompt(`Название сценария для слота ${n}`, `Сценарий ${n}`);
+  if (label == null) return;
+  const sc = readScenarios();
+  sc[`s${n}`] = { label: label.trim() || `Сценарий ${n}`, at: Date.now(), data: getState() };
+  writeScenarios(sc);
+  refreshScenarioMeta();
+}
+
+function loadScenario(n) {
+  const sc = readScenarios();
+  const item = sc[`s${n}`];
+  if (!item) {
+    alert("Слот пустой");
+    return;
+  }
+  applyState(item.data);
+}
+
 function encodeShare() {
-  const json = JSON.stringify(getState());
-  return btoa(unescape(encodeURIComponent(json)))
+  return btoa(unescape(encodeURIComponent(JSON.stringify(getState()))))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
@@ -697,12 +887,12 @@ function shareUrl() {
   return url.toString();
 }
 
-async function copyText(textValue, okMsg) {
+async function copyText(value, okMsg) {
   try {
-    await navigator.clipboard.writeText(textValue);
+    await navigator.clipboard.writeText(value);
   } catch {
     const area = document.createElement("textarea");
-    area.value = textValue;
+    area.value = value;
     document.body.appendChild(area);
     area.select();
     document.execCommand("copy");
@@ -717,26 +907,19 @@ async function copyText(textValue, okMsg) {
 
 function buildCopyText(data) {
   const lines = [
-    `Расчёт — Точка роста (${data.edition === "pro" ? "про" : "обычная"}${
-      data.biz === "point" ? ", точка вдвоём" : ""
-    })`,
+    `Мой результат — Точка роста бьюти-мастера`,
+    data.edition === "pro"
+      ? `(про${data.biz === "point" ? ", точка вдвоём" : ""})`
+      : "",
     "",
     `Средний чек: ${Math.round(data.avgCheck).toLocaleString("ru-RU")} ₽`,
     `Клиентов в день: ${formatNum(data.clientsDay, 2)}`,
-    `Клиентов за неделю: ${formatNum(data.clientsWeek, 1)}`,
-    `Рабочих дней в месяц: ${data.workDays}`,
-    `Клиентов в месяц: ${formatNum(data.clientsMonth, 1)}`,
-  ];
-  if (data.biz === "point") {
-    lines.push(
-      `Раздел: ${data.nameA} ${data.splitA}% / ${data.nameB} ${100 - data.splitA}%`
-    );
-  }
-  lines.push(
+    `Рабочих дней: ${data.workDays}`,
     `Выручка: ${formatRub(data.revenue)}`,
     `Расходы: ${formatRub(data.expenses)}`,
-    `Остаток: ${formatRub(data.balance)}`
-  );
+    `Остаток: ${formatRub(data.balance)}`,
+    `Выручка за час: ${formatRub(data.perHour)}`,
+  ];
   if (data.biz === "point") {
     lines.push(
       `${data.nameA}: ${formatRub(data.balanceYou)}`,
@@ -745,20 +928,13 @@ function buildCopyText(data) {
   }
   lines.push(
     "",
-    `Прирост: ${formatRub(data.dBoth, { signed: true })}/мес`,
-    `За год: ${formatRub(data.dBoth * 12)}`,
+    `Если поднять чек на +${data.raise.toLocaleString("ru-RU")} ₽:`,
+    `${formatRub(data.dShow, { signed: true })} в месяц`,
+    `${formatRub(data.dShow * 12)} в год`,
     "",
-    `Цель ${formatRub(data.goal)} → чек ${formatRub(data.neededCheck)}`
+    `Цель ${formatRub(data.goal)} → нужный чек ${formatRub(data.neededCheck)}`
   );
-  if (data.neededDay != null) {
-    lines.push(
-      `или ${formatNum(data.neededDay, 2)} клиентов/день (≈ ${formatNum(
-        data.neededWeek,
-        1
-      )}/нед)`
-    );
-  }
-  return lines.join("\n");
+  return lines.filter(Boolean).join("\n");
 }
 
 function resetAll() {
@@ -773,14 +949,11 @@ function resetAll() {
   state.biz = "master";
   try {
     localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem("tochka-rosta-v4");
-    localStorage.removeItem("tochka-rosta-v3");
   } catch {
     /* ignore */
   }
   history.replaceState(null, "", window.location.pathname + window.location.search);
   setEdition("simple");
-  els.saveHint.textContent = "Поля очищены";
 }
 
 function onFieldInput(id) {
@@ -810,16 +983,20 @@ els.splitEvenBtn.addEventListener("click", () => {
   persist();
 });
 els.resetBtn.addEventListener("click", resetAll);
+els.copyBtn.addEventListener("click", () =>
+  copyText(buildCopyText(calc()), "Скопировано в буфер обмена")
+);
+els.shareBtn.addEventListener("click", () =>
+  copyText(shareUrl(), "Ссылка скопирована")
+);
+els.shareBtn2.addEventListener("click", () =>
+  copyText(shareUrl(), "Ссылка скопирована")
+);
 
-els.copyBtn.addEventListener("click", () => {
-  copyText(buildCopyText(calc()), "Результат скопирован");
+[1, 2, 3].forEach((n) => {
+  els[`saveSc${n}`].addEventListener("click", () => saveScenario(n));
+  els[`loadSc${n}`].addEventListener("click", () => loadScenario(n));
 });
-
-function onShare() {
-  copyText(shareUrl(), "Ссылка с цифрами скопирована");
-}
-els.shareBtn.addEventListener("click", onShare);
-els.shareBtn2.addEventListener("click", onShare);
 
 (function init() {
   const hash = window.location.hash.replace(/^#/, "");
@@ -829,10 +1006,11 @@ els.shareBtn2.addEventListener("click", onShare);
     const shared = decodeShare(token);
     if (shared) {
       applyState(shared);
-      els.saveHint.textContent = "Открыты цифры из ссылки";
       persist();
+      refreshScenarioMeta();
       return;
     }
   }
   if (!loadSaved()) setEdition("simple");
+  refreshScenarioMeta();
 })();
