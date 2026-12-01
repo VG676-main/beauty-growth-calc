@@ -372,17 +372,114 @@ input[type="range"]::-moz-range-thumb {
   font-size: 1.55rem;
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  justify-content: space-between;
-  align-items: center;
-  margin: 18px 0 6px;
+.chooser {
+  margin: 18px 0 10px;
 }
 
-.top-toolbar {
-  margin-top: 18px;
+.chooser-label {
+  margin: 0 0 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.choice-card {
+  text-align: left;
+  border: 1px solid rgba(14, 107, 106, 0.14);
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px 14px 16px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+
+.choice-card strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+}
+
+.choice-card span {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.choice-card:hover {
+  border-color: rgba(14, 107, 106, 0.35);
+}
+
+.choice-card.is-active {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(14, 107, 106, 0.12);
+  background: linear-gradient(180deg, #f3faf9, #fff);
+}
+
+.context-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(14, 107, 106, 0.06);
+  border: 1px solid rgba(14, 107, 106, 0.1);
+}
+
+.context-bar p {
+  margin: 0;
+  flex: 1;
+  min-width: 200px;
+  font-size: 0.84rem;
+  color: var(--teal-deep);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ghost-btn {
+  border: 1px solid rgba(14, 107, 106, 0.22);
+  background: #fff;
+  color: var(--teal-deep);
+  padding: 8px 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.ghost-btn:hover {
+  background: var(--teal-soft);
+}
+
+.even-btn {
+  margin-top: 8px;
+  width: fit-content;
+}
+
+.save-hint {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 
 .mini-switch {
@@ -418,65 +515,56 @@ input[type="range"]::-moz-range-thumb {
   color: var(--muted);
 }
 
-.mode-switch {
-  display: inline-flex;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(14, 107, 106, 0.08);
-  border: 1px solid rgba(14, 107, 106, 0.12);
-}
-
-.mode-btn,
-.ghost-btn {
-  font: inherit;
-  cursor: pointer;
-}
-
-.mode-btn {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  padding: 8px 16px;
-  border-radius: 999px;
+.field-note b {
+  color: var(--ink);
   font-weight: 700;
-  font-size: 0.9rem;
 }
 
-.mode-btn.is-active {
-  background: var(--teal);
-  color: #fff;
+.partner-box {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(212, 168, 75, 0.1), rgba(14, 107, 106, 0.04));
+  border: 1px solid rgba(212, 168, 75, 0.28);
 }
 
-.toolbar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ghost-btn {
-  border: 1px solid rgba(14, 107, 106, 0.22);
-  background: #fff;
-  color: var(--teal-deep);
-  padding: 8px 12px;
-  border-radius: 999px;
+.partner-title {
+  margin: 0 0 12px;
+  font-family: var(--display);
+  font-size: 0.92rem;
   font-weight: 600;
-  font-size: 0.82rem;
 }
 
-.ghost-btn:hover {
-  background: var(--teal-soft);
+.readonly-pill {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #fbfcfc;
+  border: 1px dashed var(--line);
+  font-weight: 700;
+  font-size: 1.05rem;
 }
 
-.save-hint {
-  margin: 0 0 4px;
-  font-size: 0.78rem;
-  color: var(--muted);
+.field input[type="text"] {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfcfc;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
 }
 
-.hint-em {
-  font-style: normal;
-  font-weight: 500;
-  opacity: 0.85;
+.field input[type="text"]:focus {
+  border-color: var(--teal);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(14, 107, 106, 0.12);
+}
+
+.accent-stat {
+  color: var(--teal) !important;
 }
 
 .section-lead {
@@ -659,11 +747,12 @@ input[type="range"]::-moz-range-thumb {
   .stats,
   .goal-grid,
   .compare,
-  .actions-row {
+  .actions-row,
+  .choice-grid {
     grid-template-columns: 1fr;
   }
 
-  .toolbar {
+  .context-bar {
     flex-direction: column;
     align-items: stretch;
   }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Калькулятор «Точка роста»</title>
-  <meta name="description" content="Финансы мастера и точки вдвоём: выручка, расходы, безубыточность и цели." />
+  <meta name="description" content="Финансы мастера или точки вдвоём: выручка, расходы, безубыточность, цели." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -18,17 +18,43 @@
       <p class="hero-brand">Точка роста</p>
       <h1 class="hero-title">Сколько стоят<br />твои руки?</h1>
       <div class="hero-rule" aria-hidden="true"></div>
-      <p class="hero-sub" id="heroSub">Узнай свою финансовую точку роста</p>
+      <p class="hero-sub" id="heroSub">Считай честно: один мастер или точка вдвоём</p>
     </header>
 
     <p class="page-title">Калькулятор «Точка роста»</p>
 
-    <!-- Edition: simple vs pro -->
-    <div class="toolbar top-toolbar">
-      <div class="mode-switch" role="group" aria-label="Версия калькулятора">
-        <button type="button" class="mode-btn is-active" id="editionSimple">Обычная</button>
-        <button type="button" class="mode-btn" id="editionPro">Про</button>
+    <!-- Version chooser -->
+    <section class="chooser" aria-label="Версия">
+      <p class="chooser-label">Какой расчёт нужен?</p>
+      <div class="choice-grid" role="group">
+        <button type="button" class="choice-card is-active" id="editionSimple">
+          <strong>Обычная</strong>
+          <span>Как в простом калькуляторе: свои цифры → остаток → что даст рост цены → какой чек нужен под цель.</span>
+        </button>
+        <button type="button" class="choice-card" id="editionPro">
+          <strong>Про</strong>
+          <span>Для серьёзного разбора: безубыточность, цена vs клиенты, чистый час и режим точки вдвоём.</span>
+        </button>
       </div>
+    </section>
+
+    <!-- Biz chooser (pro) -->
+    <section class="chooser pro-only" id="bizChooser" hidden aria-label="Формат">
+      <p class="chooser-label">Кто зарабатывает на точке?</p>
+      <div class="choice-grid" role="group">
+        <button type="button" class="choice-card is-active" id="bizMaster">
+          <strong>Один мастер</strong>
+          <span>Считаешь только себя. Клиенты, аренда/кресло и остаток — твои. Без раздела с партнёром.</span>
+        </button>
+        <button type="button" class="choice-card" id="bizPoint">
+          <strong>Точка вдвоём</strong>
+          <span>Одна аренда на двоих. Клиенты — на всю точку. Остаток делится (например 50/50), как у сестёр на одной точке.</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="context-bar" id="contextBar">
+      <p id="contextText">Сейчас: обычная версия — считаем одного мастера.</p>
       <div class="toolbar-actions">
         <button type="button" class="ghost-btn" id="shareBtn">Ссылка</button>
         <button type="button" class="ghost-btn" id="resetBtn">Сбросить</button>
@@ -36,20 +62,10 @@
     </div>
     <p class="save-hint" id="saveHint">Цифры сохраняются в этом браузере</p>
 
-    <!-- Pro-only: master vs point -->
-    <div class="toolbar pro-only" id="bizToolbar" hidden>
-      <div class="mode-switch" role="group" aria-label="Тип бизнеса">
-        <button type="button" class="mode-btn is-active" id="bizMaster">Один мастер</button>
-        <button type="button" class="mode-btn" id="bizPoint">Точка вдвоём</button>
-      </div>
-    </div>
-    <p class="section-lead pro-only point-only" id="pointLead" hidden>
-      Аренда и фикс общие на точку. Выручка считается на всю точку, остаток можно делить 50/50 или как договорились.
-    </p>
-
     <!-- 01 -->
     <section class="block" id="step-1">
       <h2 class="block-title"><span>01.</span> <span id="step1Title">Твои текущие показатели</span></h2>
+      <p class="section-lead" id="step1Lead">Введи средние цифры. День и неделя связаны: меняешь одно — второе пересчитается.</p>
 
       <div class="grid-2">
         <label class="field">
@@ -81,23 +97,38 @@
           <span>Время процедуры, мин.</span>
           <input type="number" id="procMin" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
-
-        <label class="field pro-only point-only" hidden>
-          <span>Партнёров на точке</span>
-          <input type="number" id="partners" value="2" min="1" max="10" step="1" inputmode="numeric" placeholder="2" />
-        </label>
-
-        <label class="field pro-only point-only" hidden>
-          <span>Доля первой / твоя, %</span>
-          <input type="number" id="splitA" value="50" min="0" max="100" step="1" inputmode="numeric" placeholder="50" />
-        </label>
       </div>
       <p class="field-note" id="clientsMathNote"></p>
+
+      <div class="partner-box pro-only point-only" id="partnerBox" hidden>
+        <p class="partner-title">Как делите точку</p>
+        <div class="grid-2">
+          <label class="field">
+            <span>Твоё имя (для отчёта)</span>
+            <input type="text" id="nameA" value="Ты" maxlength="24" />
+          </label>
+          <label class="field">
+            <span>Имя партнёра</span>
+            <input type="text" id="nameB" value="Партнёр" maxlength="24" />
+          </label>
+          <label class="field">
+            <span>Твоя доля остатка, %</span>
+            <input type="number" id="splitA" value="50" min="0" max="100" step="1" inputmode="numeric" placeholder="50" />
+          </label>
+          <div class="field">
+            <span>Доля партнёра</span>
+            <div class="readonly-pill" id="splitBPill">50%</div>
+            <button type="button" class="ghost-btn even-btn" id="splitEvenBtn">Поровну 50/50</button>
+          </div>
+        </div>
+        <p class="field-note">Аренда и прочие фикс. расходы — общие. Клиентов ниже вводите <b>на всю точку</b>, не «на каждого».</p>
+      </div>
     </section>
 
     <!-- 02 -->
     <section class="block" id="step-2">
       <h2 class="block-title"><span>02.</span> <span id="step2Title">Твои расходы</span></h2>
+      <p class="section-lead" id="step2Lead">Материалы — на клиента. Аренда и прочее — за месяц.</p>
       <div class="stack">
         <label class="field">
           <span>Материалы на одного клиента, ₽</span>
@@ -151,15 +182,15 @@
           <strong class="stat-value" id="netHour">—</strong>
         </div>
         <div class="stat pro-only" hidden>
-          <span class="stat-label">Маржа с чека</span>
+          <span class="stat-label">Маржа с одного чека</span>
           <strong class="stat-value" id="marginCheck">—</strong>
         </div>
         <div class="stat pro-only point-only" hidden>
-          <span class="stat-label">Тебе после раздела</span>
-          <strong class="stat-value" id="balanceYou">—</strong>
+          <span class="stat-label" id="balanceYouLabel">Тебе после раздела</span>
+          <strong class="stat-value accent-stat" id="balanceYou">—</strong>
         </div>
         <div class="stat pro-only point-only" hidden>
-          <span class="stat-label">Партнёру после раздела</span>
+          <span class="stat-label" id="balancePartnerLabel">Партнёру после раздела</span>
           <strong class="stat-value" id="balancePartner">—</strong>
         </div>
       </div>
@@ -174,9 +205,10 @@
     <!-- 03b -->
     <section class="block pro-only" id="step-breakeven" hidden>
       <h2 class="block-title"><span>03b.</span> Точка безубыточности</h2>
+      <p class="section-lead">С какого объёма аренда и фикс уже окупаются — ниже только убыток, выше уже прибыль.</p>
       <div class="stats">
         <div class="stat">
-          <span class="stat-label" id="beClientsLabel">Клиентов в день до нуля</span>
+          <span class="stat-label" id="beClientsLabel">Клиентов до нуля</span>
           <strong class="stat-value" id="beClients">—</strong>
         </div>
         <div class="stat">
@@ -198,7 +230,7 @@
     <!-- 04 -->
     <section class="block" id="step-4">
       <h2 class="block-title"><span>04.</span> <span id="step4Title">Что будет, если повысить цены?</span></h2>
-      <p class="section-lead pro-only" id="step4Lead" hidden>Сравни два рычага: цена и поток клиентов.</p>
+      <p class="section-lead" id="step4Lead">Посмотри, сколько даст рост чека.</p>
 
       <div class="slider-block">
         <div class="slider-head">
@@ -213,7 +245,7 @@
           <span id="extraClientsTitle">Доп. клиентов в день</span>
           <strong id="extraClientsLabel">+0</strong>
         </div>
-        <input type="range" id="extraClients" min="0" max="40" step="0.5" value="0" />
+        <input type="range" id="extraClients" min="0" max="8" step="0.5" value="0" />
       </div>
 
       <div class="compare pro-only" id="compare" hidden>
@@ -267,8 +299,8 @@
       <h2 class="block-title"><span>05.</span> <span id="step5Title">Твоя финансовая цель</span></h2>
 
       <div class="mini-switch pro-only point-only" id="goalScopeSwitch" hidden role="group" aria-label="Чья цель">
-        <button type="button" class="mini-btn is-active" id="goalEach">На каждую</button>
-        <button type="button" class="mini-btn" id="goalPoint">На всю точку</button>
+        <button type="button" class="mini-btn is-active" id="goalEach">Цель на каждую</button>
+        <button type="button" class="mini-btn" id="goalPoint">Цель на точку</button>
       </div>
 
       <label class="field">
