@@ -381,6 +381,43 @@ input[type="range"]::-moz-range-thumb {
   margin: 18px 0 6px;
 }
 
+.top-toolbar {
+  margin-top: 18px;
+}
+
+.mini-switch {
+  display: inline-flex;
+  padding: 3px;
+  margin: 0 0 16px;
+  border-radius: 999px;
+  background: rgba(14, 107, 106, 0.08);
+  border: 1px solid rgba(14, 107, 106, 0.12);
+}
+
+.mini-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.mini-btn.is-active {
+  background: #fff;
+  color: var(--teal-deep);
+  box-shadow: 0 2px 8px rgba(20, 50, 48, 0.08);
+}
+
+.field-note {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .mode-switch {
   display: inline-flex;
   padding: 4px;
