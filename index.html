@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор «Точка роста бьюти-мастера»</title>
+  <meta name="description" content="Узнай свою финансовую точку роста: выручка, расходы, эффект от повышения цен и нужный средний чек." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <main class="wrap">
+    <header class="hero">
+      <p class="hero-brand">Точка роста</p>
+      <h1 class="hero-title">Сколько стоят<br />твои руки?</h1>
+      <div class="hero-rule" aria-hidden="true"></div>
+      <p class="hero-sub">Узнай свою финансовую точку роста, дорогой мастер</p>
+    </header>
+
+    <p class="page-title">Калькулятор «Точка роста бьюти-мастера»</p>
+
+    <!-- 01 -->
+    <section class="block" id="step-1">
+      <h2 class="block-title"><span>01.</span> Твои текущие показатели</h2>
+      <div class="grid-2">
+        <label class="field">
+          <span>Средний чек, ₽</span>
+          <input type="number" id="avgCheck" value="2500" min="0" step="1" inputmode="numeric" />
+        </label>
+        <label class="field">
+          <span>Клиентов в день</span>
+          <input type="number" id="clientsDay" value="4" min="0" step="1" inputmode="numeric" />
+        </label>
+        <label class="field">
+          <span>Рабочих дней в месяц</span>
+          <input type="number" id="workDays" value="20" min="0" step="1" inputmode="numeric" />
+        </label>
+        <label class="field">
+          <span>Время процедуры, мин.</span>
+          <input type="number" id="procMin" value="90" min="1" step="1" inputmode="numeric" />
+        </label>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section class="block" id="step-2">
+      <h2 class="block-title"><span>02.</span> Твои расходы</h2>
+      <div class="stack">
+        <label class="field">
+          <span>Материалы на одного клиента, ₽</span>
+          <input type="number" id="materials" value="350" min="0" step="1" inputmode="numeric" />
+        </label>
+        <label class="field">
+          <span>Аренда за месяц, ₽</span>
+          <input type="number" id="rent" value="30000" min="0" step="1" inputmode="numeric" />
+        </label>
+        <label class="field">
+          <span>Прочие расходы за месяц, ₽</span>
+          <input type="number" id="other" value="10000" min="0" step="1" inputmode="numeric" />
+        </label>
+        <div class="slider-block">
+          <div class="slider-head">
+            <span>Условная ставка налога</span>
+            <strong id="taxLabel">4%</strong>
+          </div>
+          <input type="range" id="taxRate" min="0" max="20" step="1" value="4" />
+          <div class="slider-hints">
+            <span>0%</span>
+            <span>самозанятый 4–6%</span>
+            <span>20%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section class="block result-block" id="step-3">
+      <h2 class="block-title"><span>03.</span> Твой финансовый результат</h2>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Выручка за месяц</span>
+          <strong class="stat-value" id="revenue">0 ₽</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Общие расходы</span>
+          <strong class="stat-value" id="expenses">0 ₽</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Расчётный остаток</span>
+          <strong class="stat-value" id="balance">0 ₽</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Выручка за час процедуры</span>
+          <strong class="stat-value" id="perHour">0 ₽</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section class="block" id="step-4">
+      <h2 class="block-title"><span>04.</span> Что будет, если повысить цены?</h2>
+      <div class="slider-block">
+        <div class="slider-head">
+          <span>Повышение среднего чека</span>
+          <strong id="raiseLabel">+200 ₽</strong>
+        </div>
+        <input type="range" id="raise" min="0" max="2000" step="50" value="200" />
+      </div>
+
+      <div class="bars">
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span>Текущая выручка</span>
+            <strong id="revCurrent">0 ₽</strong>
+          </div>
+          <div class="bar track"><div class="bar fill muted" id="barCurrent"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-meta">
+            <span>Выручка после повышения</span>
+            <strong id="revRaised">0 ₽</strong>
+          </div>
+          <div class="bar track"><div class="bar fill accent" id="barRaised"></div></div>
+        </div>
+      </div>
+
+      <div class="delta">
+        <div>
+          <span class="stat-label">Дополнительный остаток за месяц после условного налога</span>
+          <strong class="delta-month" id="extraMonth">+0 ₽</strong>
+        </div>
+        <div>
+          <span class="stat-label">Дополнительный остаток за год</span>
+          <strong class="delta-year" id="extraYear">0 ₽</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section class="block" id="step-5">
+      <h2 class="block-title"><span>05.</span> Твоя финансовая цель</h2>
+      <label class="field">
+        <span>Сколько хочешь получать в месяц после расходов?</span>
+        <input type="number" id="goal" value="200000" min="0" step="1000" inputmode="numeric" />
+      </label>
+
+      <div class="goal-card">
+        <span class="stat-label">Необходимый средний чек при сохранении нагрузки</span>
+        <strong class="goal-check" id="neededCheck">0 ₽</strong>
+        <p class="goal-diff" id="checkDiff">Разница с текущим чеком: 0 ₽</p>
+      </div>
+
+      <button type="button" class="copy-btn" id="copyBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2"/>
+          <path d="M5 15V5a2 2 0 0 1 2-2h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Скопировать мой результат
+      </button>
+      <p class="copy-hint" id="copyHint" hidden>Скопировано в буфер обмена</p>
+    </section>
+
+    <footer class="foot">
+      <p>Считай → поднимай чек → расти без выгорания</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
