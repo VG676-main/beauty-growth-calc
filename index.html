@@ -51,28 +51,23 @@
     <section class="block" id="step-1">
       <h2 class="block-title"><span>01.</span> <span id="step1Title">Твои текущие показатели</span></h2>
 
-      <div class="mini-switch" role="group" aria-label="Как считать клиентов">
-        <button type="button" class="mini-btn is-active" id="periodDay">В день</button>
-        <button type="button" class="mini-btn" id="periodWeek">За рабочую неделю</button>
-      </div>
-
       <div class="grid-2">
         <label class="field">
           <span>Средний чек, ₽</span>
           <input type="number" id="avgCheck" value="0" min="0" step="1" inputmode="numeric" placeholder="0" />
         </label>
 
-        <label class="field" id="clientsDayWrap">
+        <label class="field">
           <span id="clientsDayLabel">Клиентов в день</span>
           <input type="number" id="clientsDay" value="0" min="0" step="0.5" inputmode="decimal" placeholder="0" />
         </label>
 
-        <label class="field" id="clientsWeekWrap" hidden>
+        <label class="field">
           <span id="clientsWeekLabel">Клиентов за рабочую неделю</span>
           <input type="number" id="clientsWeek" value="0" min="0" step="0.5" inputmode="decimal" placeholder="0" />
         </label>
 
-        <label class="field" id="daysPerWeekWrap" hidden>
+        <label class="field">
           <span>Рабочих дней в неделе</span>
           <input type="number" id="daysPerWeek" value="5" min="1" max="7" step="1" inputmode="numeric" placeholder="5" />
         </label>

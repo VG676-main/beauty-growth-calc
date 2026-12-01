@@ -1,24 +1,12 @@
 const $ = (id) => document.getElementById(id);
-const STORAGE_KEY = "tochka-rosta-v3";
+const STORAGE_KEY = "tochka-rosta-v4";
 
 /**
- * Math model
- * -----------
- * clientsMonth =
- *   day:  clientsDay * workDays
- *   week: clientsWeek * (workDays / daysPerWeek)
- *
- * Master / Simple:
- *   revenue = check * clientsMonth
- *   tax = revenue * taxRate
- *   expenses = materials*clientsMonth + rent + other + tax
- *   balance = revenue - expenses
- *
- * Point (две сестры, одна аренда):
- *   clients input = на ВСЮ точку
- *   revenue/expenses/balance = на всю точку (доля салона не режется — они хозяева)
- *   you = balance * (splitA/100)
- *   partner = balance - you
+ * Клиенты в день и за неделю — оба поля всегда видны и синхронизируются:
+ *   clientsWeek = clientsDay * daysPerWeek
+ *   clientsDay  = clientsWeek / daysPerWeek
+ * Месяц всегда: clientsDay * workDays
+ *   (= clientsWeek * workDays / daysPerWeek)
  */
 
 const FIELD_IDS = [
@@ -48,11 +36,6 @@ const els = Object.fromEntries(
     "bizPoint",
     "bizToolbar",
     "pointLead",
-    "periodDay",
-    "periodWeek",
-    "clientsDayWrap",
-    "clientsWeekWrap",
-    "daysPerWeekWrap",
     "clientsDayLabel",
     "clientsWeekLabel",
     "clientsMathNote",
@@ -128,13 +111,19 @@ const els = Object.fromEntries(
 const state = {
   edition: "simple", // simple | pro
   biz: "master", // master | point
-  period: "day", // day | week
   goalScope: "each", // each | point
 };
+
+let syncLock = false;
 
 function num(el) {
   const v = Number(el.value);
   return Number.isFinite(v) ? v : 0;
+}
+
+function roundTo(value, digits) {
+  const f = 10 ** digits;
+  return Math.round(value * f) / f;
 }
 
 function formatRub(value, { signed = false } = {}) {
@@ -150,44 +139,32 @@ function formatRub(value, { signed = false } = {}) {
 function formatNum(value, digits = 1) {
   const n = Number(value);
   if (!Number.isFinite(n)) return "—";
-  const rounded =
-    digits === 0 ? Math.round(n) : Math.round(n * 10 ** digits) / 10 ** digits;
+  const rounded = roundTo(n, digits);
   return rounded.toLocaleString("ru-RU", {
     maximumFractionDigits: digits,
     minimumFractionDigits: 0,
   });
 }
 
-/** Convert day/week inputs into clients per month. */
-function clientsPerMonth(clientsDay, clientsWeek, workDays, daysPerWeek, period) {
-  const dpw = Math.max(daysPerWeek, 1);
-  if (period === "week") {
-    if (workDays <= 0) return 0;
-    return clientsWeek * (workDays / dpw);
+function daysPerWeekSafe() {
+  return Math.max(num(els.daysPerWeek), 1);
+}
+
+/** Keep day ↔ week in sync. Source: "day" | "week" | "dpw" */
+function syncClients(source) {
+  if (syncLock) return;
+  syncLock = true;
+  const dpw = daysPerWeekSafe();
+  if (source === "week") {
+    els.clientsDay.value = String(roundTo(num(els.clientsWeek) / dpw, 2));
+  } else {
+    // from day or days-per-week change: keep day, refresh week
+    els.clientsWeek.value = String(roundTo(num(els.clientsDay) * dpw, 1));
   }
-  return clientsDay * workDays;
+  syncLock = false;
 }
 
-/** Equivalent clients per day (for display / break-even in day units). */
-function toClientsPerDay(clientsMonth, workDays) {
-  if (workDays <= 0) return 0;
-  return clientsMonth / workDays;
-}
-
-/** Equivalent clients per working week. */
-function toClientsPerWeek(clientsMonth, workDays, daysPerWeek) {
-  if (workDays <= 0) return 0;
-  return clientsMonth / (workDays / Math.max(daysPerWeek, 1));
-}
-
-function computeBalance({
-  check,
-  clientsMonth,
-  materials,
-  rent,
-  other,
-  taxPct,
-}) {
+function computeBalance({ check, clientsMonth, materials, rent, other, taxPct }) {
   const revenue = check * clientsMonth;
   const materialsTotal = materials * clientsMonth;
   const tax = revenue * (taxPct / 100);
@@ -214,12 +191,10 @@ function setEdition(edition) {
   document.body.dataset.edition = edition;
 
   document.querySelectorAll(".pro-only").forEach((node) => {
-    // point-only handled separately; here show/hide by edition
     if (node.classList.contains("point-only")) return;
     node.hidden = edition !== "pro";
   });
 
-  // simple copy / titles like screenshots
   if (edition === "simple") {
     state.biz = "master";
     els.heroSub.textContent = "Узнай свою финансовую точку роста, дорогой мастер";
@@ -246,7 +221,6 @@ function setEdition(edition) {
   }
 
   setBiz(state.biz, { silent: true });
-  syncPeriodUI();
   calc();
   persist();
 }
@@ -272,6 +246,7 @@ function setBiz(biz, { silent = false } = {}) {
     els.balanceLabel.textContent = "Остаток точки";
     els.clientsDayLabel.textContent = "Клиентов в день на всю точку";
     els.clientsWeekLabel.textContent = "Клиентов за неделю на всю точку";
+    els.extraClientsTitle.textContent = "Доп. клиентов в день (на точку)";
     els.goalLabel.textContent =
       state.goalScope === "each"
         ? "Сколько хочет получать каждая в месяц после расходов?"
@@ -289,89 +264,16 @@ function setBiz(biz, { silent = false } = {}) {
     els.balanceLabel.textContent = "Расчётный остаток";
     els.clientsDayLabel.textContent = "Клиентов в день";
     els.clientsWeekLabel.textContent = "Клиентов за рабочую неделю";
+    els.extraClientsTitle.textContent = "Доп. клиентов в день";
     els.goalLabel.textContent = "Сколько хочешь получать в месяц после расходов?";
   }
+
+  els.neededClientsLabel.textContent = "Нужно клиентов в день (чек тот же)";
+  els.beClientsLabel.textContent = "Клиентов в день до нуля";
 
   if (!silent) {
     calc();
     persist();
-  }
-}
-
-function setPeriod(period) {
-  if (period === state.period) return;
-
-  const daysPerWeek = Math.max(num(els.daysPerWeek), 1);
-  const workDays = num(els.workDays);
-  // Keep the same monthly volume when switching day ↔ week
-  const currentMonth = clientsPerMonth(
-    num(els.clientsDay),
-    num(els.clientsWeek),
-    workDays,
-    daysPerWeek,
-    state.period
-  );
-
-  if (period === "week") {
-    if (workDays > 0) {
-      els.clientsWeek.value = String(
-        Math.round(toClientsPerWeek(currentMonth, workDays, daysPerWeek) * 10) / 10
-      );
-    } else {
-      els.clientsWeek.value = String(
-        Math.round(num(els.clientsDay) * daysPerWeek * 10) / 10
-      );
-    }
-    // convert extra clients slider to week units
-    els.extraClients.value = String(
-      Math.round(num(els.extraClients) * daysPerWeek * 10) / 10
-    );
-  } else {
-    if (workDays > 0) {
-      els.clientsDay.value = String(
-        Math.round(toClientsPerDay(currentMonth, workDays) * 100) / 100
-      );
-    } else {
-      els.clientsDay.value = String(
-        Math.round((num(els.clientsWeek) / daysPerWeek) * 100) / 100
-      );
-    }
-    els.extraClients.value = String(
-      Math.round((num(els.extraClients) / daysPerWeek) * 100) / 100
-    );
-  }
-
-  state.period = period;
-  els.periodDay.classList.toggle("is-active", period === "day");
-  els.periodWeek.classList.toggle("is-active", period === "week");
-  syncPeriodUI();
-  calc();
-  persist();
-}
-
-function syncPeriodUI() {
-  const week = state.period === "week";
-  els.clientsDayWrap.hidden = week;
-  els.clientsWeekWrap.hidden = !week;
-  els.daysPerWeekWrap.hidden = !week;
-
-  if (week) {
-    els.extraClientsTitle.textContent =
-      state.biz === "point"
-        ? "Доп. клиентов за неделю (на точку)"
-        : "Доп. клиентов за рабочую неделю";
-    els.neededClientsLabel.textContent = "Нужно клиентов за неделю (чек тот же)";
-    els.beClientsLabel.textContent = "Клиентов за неделю до нуля";
-    // sensible range for week extras
-    els.extraClients.max = "40";
-    els.extraClients.step = "1";
-  } else {
-    els.extraClientsTitle.textContent =
-      state.biz === "point" ? "Доп. клиентов в день (на точку)" : "Доп. клиентов в день";
-    els.neededClientsLabel.textContent = "Нужно клиентов в день (чек тот же)";
-    els.beClientsLabel.textContent = "Клиентов в день до нуля";
-    els.extraClients.max = "8";
-    els.extraClients.step = "0.5";
   }
 }
 
@@ -394,7 +296,7 @@ function getInputs() {
     avgCheck: num(els.avgCheck),
     clientsDay: num(els.clientsDay),
     clientsWeek: num(els.clientsWeek),
-    daysPerWeek: Math.max(num(els.daysPerWeek), 1),
+    daysPerWeek: daysPerWeekSafe(),
     workDays: num(els.workDays),
     procMin: num(els.procMin),
     partners: Math.max(num(els.partners), 1),
@@ -409,28 +311,13 @@ function getInputs() {
   };
 }
 
-function monthFromPeriod(clientsValue, workDays, daysPerWeek, period) {
-  if (period === "week") {
-    return clientsValue * (workDays / Math.max(daysPerWeek, 1));
-  }
-  return clientsValue * workDays;
-}
-
 function calc() {
   const i = getInputs();
-  const period = state.period;
-
-  const baseClientsMonth = clientsPerMonth(
-    i.clientsDay,
-    i.clientsWeek,
-    i.workDays,
-    i.daysPerWeek,
-    period
-  );
+  const clientsMonth = i.clientsDay * i.workDays;
 
   const base = computeBalance({
     check: i.avgCheck,
-    clientsMonth: baseClientsMonth,
+    clientsMonth,
     materials: i.materials,
     rent: i.rent,
     other: i.other,
@@ -449,25 +336,17 @@ function calc() {
   const netHour = hoursMonth > 0 ? base.balance / hoursMonth : 0;
   const marginCheck = i.avgCheck - i.materials - i.avgCheck * (i.taxPct / 100);
 
-  // note under clients
-  if (i.workDays > 0 && base.clientsMonth > 0) {
-    const perDay = toClientsPerDay(base.clientsMonth, i.workDays);
-    const perWeek = toClientsPerWeek(base.clientsMonth, i.workDays, i.daysPerWeek);
-    els.clientsMathNote.textContent =
-      period === "week"
-        ? `В месяц это ≈ ${formatNum(base.clientsMonth, 1)} клиентов · ≈ ${formatNum(
-            perDay,
-            2
-          )} в день`
-        : `В месяц это ≈ ${formatNum(base.clientsMonth, 1)} клиентов · ≈ ${formatNum(
-            perWeek,
-            1
-          )} за рабочую неделю`;
+  if (i.workDays > 0 && clientsMonth > 0) {
+    els.clientsMathNote.textContent = `В месяц ≈ ${formatNum(
+      clientsMonth,
+      1
+    )} клиентов (${formatNum(i.clientsDay, 2)}/день · ${formatNum(
+      i.clientsWeek,
+      1
+    )}/нед)`;
   } else {
     els.clientsMathNote.textContent =
-      period === "week"
-        ? "Формула: клиенты за неделю × (раб. дни в месяц ÷ раб. дни в неделе)"
-        : "Формула: клиенты в день × рабочие дни в месяц";
+      "Можно ввести клиентов в день или за неделю — второе поле подстроится. Месяц = день × раб. дни.";
   }
 
   els.taxLabel.textContent = `${i.taxPct}%`;
@@ -485,16 +364,13 @@ function calc() {
 
   if (state.edition === "pro") renderBreakdown(base);
 
-  // break-even on TOTAL point/master volume
-  let bePeriodValue = null;
+  let beDay = null;
+  let beWeek = null;
   let beCheck = null;
   if (base.unitMargin > 0 && i.workDays > 0) {
     const beClientsMonth = base.fixed / base.unitMargin;
-    if (period === "week") {
-      bePeriodValue = toClientsPerWeek(beClientsMonth, i.workDays, i.daysPerWeek);
-    } else {
-      bePeriodValue = toClientsPerDay(beClientsMonth, i.workDays);
-    }
+    beDay = beClientsMonth / i.workDays;
+    beWeek = beDay * i.daysPerWeek;
   }
   if (base.clientsMonth > 0) {
     const taxFactor = 1 - i.taxPct / 100;
@@ -504,20 +380,15 @@ function calc() {
   }
 
   els.beClients.textContent =
-    bePeriodValue == null
+    beDay == null
       ? "—"
-      : `${formatNum(bePeriodValue, 2)}${period === "week" ? " / нед" : " / день"}`;
+      : `${formatNum(beDay, 2)} / день · ${formatNum(beWeek, 1)} / нед`;
   els.beCheck.textContent = beCheck == null ? "—" : formatRub(beCheck);
   els.fixedPerClient.textContent =
     base.clientsMonth > 0 ? formatRub(base.fixed / base.clientsMonth) : "—";
 
-  const currentPeriodClients =
-    period === "week"
-      ? toClientsPerWeek(base.clientsMonth, i.workDays, i.daysPerWeek)
-      : toClientsPerDay(base.clientsMonth, i.workDays);
-
-  if (bePeriodValue != null && currentPeriodClients > 0) {
-    const bufferPct = ((currentPeriodClients - bePeriodValue) / bePeriodValue) * 100;
+  if (beDay != null && i.clientsDay > 0) {
+    const bufferPct = ((i.clientsDay - beDay) / beDay) * 100;
     els.beBuffer.textContent = `${bufferPct >= 0 ? "+" : ""}${formatNum(bufferPct, 0)}%`;
   } else if (base.fixed > 0) {
     els.beBuffer.textContent = base.balance > 0 ? "в плюсе" : "в минусе";
@@ -528,21 +399,16 @@ function calc() {
   if (base.unitMargin <= 0 && i.avgCheck > 0) {
     els.beHint.textContent =
       "Маржа с клиента ≤ 0: сначала поднимите чек или снизьте материалы/налог — объём не спасёт.";
-  } else if (bePeriodValue != null) {
-    els.beHint.textContent = `Окупаемость с ≈ ${formatNum(bePeriodValue, 1)} клиентов ${
-      period === "week" ? "за рабочую неделю" : "в день"
-    }${state.biz === "point" ? " на всю точку" : ""}. Всё выше — прибыль.`;
+  } else if (beDay != null) {
+    els.beHint.textContent = `Окупаемость с ≈ ${formatNum(beDay, 1)} клиентов в день (≈ ${formatNum(
+      beWeek,
+      1
+    )} за неделю)${state.biz === "point" ? " на всю точку" : ""}.`;
   } else {
     els.beHint.textContent = "Заполни чек, дни и расходы — покажем окупаемость.";
   }
 
-  // scenarios
-  const extraMonthClients = monthFromPeriod(
-    i.extraClients,
-    i.workDays,
-    i.daysPerWeek,
-    period
-  );
+  const extraMonthClients = i.extraClients * i.workDays;
 
   const onlyPrice = computeBalance({
     check: i.avgCheck + i.raise,
@@ -569,7 +435,6 @@ function calc() {
     taxPct: i.taxPct,
   });
 
-  // Simple edition: only price raise (like screenshots)
   const growth = state.edition === "simple" ? onlyPrice : both;
   const dPrice = onlyPrice.balance - base.balance;
   const dClients = onlyClients.balance - base.balance;
@@ -605,24 +470,21 @@ function calc() {
       els.betterHint.textContent = "Двинь слайдеры — увидишь выгодный рычаг.";
     }
     if (state.biz === "point") {
-      els.extraYouHint.textContent = `Из прироста тебе ≈ ${formatRub(
-        dShow * splitYou,
-        { signed: true }
-      )}/мес, партнёру ≈ ${formatRub(dShow * (1 - splitYou), { signed: true })}/мес.`;
+      els.extraYouHint.textContent = `Из прироста тебе ≈ ${formatRub(dShow * splitYou, {
+        signed: true,
+      })}/мес, партнёру ≈ ${formatRub(dShow * (1 - splitYou), { signed: true })}/мес.`;
     }
   }
 
-  // goals
-  // Target balance for the entity we optimize (point total or master total)
   let targetBalance = i.goal;
   if (state.edition === "pro" && state.biz === "point" && state.goalScope === "each") {
-    // goal is for one person → need this much on the whole point
     targetBalance = splitYou > 0 ? i.goal / splitYou : i.goal * i.partners;
   }
 
   const taxFactor = 1 - i.taxPct / 100;
   let neededCheck = 0;
-  let neededPeriodClients = null;
+  let neededDay = null;
+  let neededWeek = null;
 
   if (base.clientsMonth > 0 && taxFactor > 0) {
     neededCheck =
@@ -632,26 +494,23 @@ function calc() {
 
   if (i.workDays > 0 && base.unitMargin > 0) {
     const neededClientsMonth = (targetBalance + base.fixed) / base.unitMargin;
-    neededPeriodClients =
-      period === "week"
-        ? toClientsPerWeek(neededClientsMonth, i.workDays, i.daysPerWeek)
-        : toClientsPerDay(neededClientsMonth, i.workDays);
+    neededDay = neededClientsMonth / i.workDays;
+    neededWeek = neededDay * i.daysPerWeek;
   }
 
   const checkDiff = neededCheck - i.avgCheck;
-  els.neededCheck.textContent =
-    base.clientsMonth > 0 ? formatRub(neededCheck) : "—";
+  els.neededCheck.textContent = base.clientsMonth > 0 ? formatRub(neededCheck) : "—";
   els.checkDiff.textContent =
     base.clientsMonth > 0
       ? `Разница с текущим чеком: ${formatRub(checkDiff)}`
       : "Сначала укажи клиентов и рабочие дни";
 
-  if (neededPeriodClients != null) {
-    els.neededClients.textContent = formatNum(neededPeriodClients, 2);
-    els.clientsDiff.textContent = `Разница с текущей нагрузкой: ${formatNum(
-      neededPeriodClients - currentPeriodClients,
+  if (neededDay != null) {
+    els.neededClients.textContent = `${formatNum(neededDay, 2)} / день`;
+    els.clientsDiff.textContent = `≈ ${formatNum(neededWeek, 1)} за неделю · разница ${formatNum(
+      neededDay - i.clientsDay,
       2
-    )}`;
+    )} в день`;
   } else {
     els.neededClients.textContent = "—";
     els.clientsDiff.textContent = "Нужны дни и положительная маржа с клиента";
@@ -661,7 +520,6 @@ function calc() {
     ...i,
     edition: state.edition,
     biz: state.biz,
-    period,
     goalScope: state.goalScope,
     clientsMonth: base.clientsMonth,
     revenue: base.revenue,
@@ -676,8 +534,8 @@ function calc() {
     dBoth: dShow,
     neededCheck,
     checkDiff,
-    neededPeriodClients,
-    currentPeriodClients,
+    neededDay,
+    neededWeek,
   };
 }
 
@@ -711,7 +569,6 @@ function getState() {
   const data = {
     edition: state.edition,
     biz: state.biz,
-    period: state.period,
     goalScope: state.goalScope,
   };
   FIELD_IDS.forEach((id) => {
@@ -725,7 +582,11 @@ function applyState(data) {
   FIELD_IDS.forEach((id) => {
     if (data[id] != null && els[id]) els[id].value = data[id];
   });
-  if (data.period === "day" || data.period === "week") state.period = data.period;
+  // migrate old saves that only had one side filled
+  if (num(els.clientsDay) > 0 && num(els.clientsWeek) === 0) syncClients("day");
+  else if (num(els.clientsWeek) > 0 && num(els.clientsDay) === 0) syncClients("week");
+  else syncClients("day");
+
   if (data.goalScope === "each" || data.goalScope === "point") {
     state.goalScope = data.goalScope;
   }
@@ -734,9 +595,6 @@ function applyState(data) {
     setEdition(data.edition);
   } else {
     setBiz(state.biz, { silent: true });
-    syncPeriodUI();
-    els.periodDay.classList.toggle("is-active", state.period === "day");
-    els.periodWeek.classList.toggle("is-active", state.period === "week");
     els.goalEach.classList.toggle("is-active", state.goalScope === "each");
     els.goalPoint.classList.toggle("is-active", state.goalScope === "point");
     calc();
@@ -754,7 +612,7 @@ function persist() {
 
 function loadSaved() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("tochka-rosta-v3");
     if (!raw) return false;
     applyState(JSON.parse(raw));
     return true;
@@ -813,9 +671,8 @@ function buildCopyText(data) {
     })`,
     "",
     `Средний чек: ${Math.round(data.avgCheck).toLocaleString("ru-RU")} ₽`,
-    data.period === "week"
-      ? `Клиентов за неделю: ${formatNum(data.clientsWeek, 1)} (раб. дней в неделе: ${data.daysPerWeek})`
-      : `Клиентов в день: ${formatNum(data.clientsDay, 1)}`,
+    `Клиентов в день: ${formatNum(data.clientsDay, 2)}`,
+    `Клиентов за неделю: ${formatNum(data.clientsWeek, 1)} (${data.daysPerWeek} раб. дней)`,
     `Рабочих дней в месяц: ${data.workDays}`,
     `Клиентов в месяц: ${formatNum(data.clientsMonth, 1)}`,
   ];
@@ -840,11 +697,12 @@ function buildCopyText(data) {
     "",
     `Цель ${formatRub(data.goal)} → чек ${formatRub(data.neededCheck)}`
   );
-  if (data.neededPeriodClients != null) {
+  if (data.neededDay != null) {
     lines.push(
-      `или ${formatNum(data.neededPeriodClients, 2)} клиентов ${
-        data.period === "week" ? "за неделю" : "в день"
-      }`
+      `или ${formatNum(data.neededDay, 2)} клиентов/день (≈ ${formatNum(
+        data.neededWeek,
+        1
+      )}/нед)`
     );
   }
   return lines.join("\n");
@@ -857,11 +715,11 @@ function resetAll() {
     else if (id === "splitA") els[id].value = "50";
     else els[id].value = "0";
   });
-  state.period = "day";
   state.goalScope = "each";
   state.biz = "master";
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem("tochka-rosta-v3");
   } catch {
     /* ignore */
   }
@@ -870,19 +728,22 @@ function resetAll() {
   els.saveHint.textContent = "Поля очищены";
 }
 
+function onFieldInput(id) {
+  if (id === "clientsDay") syncClients("day");
+  else if (id === "clientsWeek") syncClients("week");
+  else if (id === "daysPerWeek") syncClients("dpw");
+  calc();
+  persist();
+}
+
 FIELD_IDS.forEach((id) => {
-  els[id].addEventListener("input", () => {
-    calc();
-    persist();
-  });
+  els[id].addEventListener("input", () => onFieldInput(id));
 });
 
 els.editionSimple.addEventListener("click", () => setEdition("simple"));
 els.editionPro.addEventListener("click", () => setEdition("pro"));
 els.bizMaster.addEventListener("click", () => setBiz("master"));
 els.bizPoint.addEventListener("click", () => setBiz("point"));
-els.periodDay.addEventListener("click", () => setPeriod("day"));
-els.periodWeek.addEventListener("click", () => setPeriod("week"));
 els.goalEach.addEventListener("click", () => setGoalScope("each"));
 els.goalPoint.addEventListener("click", () => setGoalScope("point"));
 els.resetBtn.addEventListener("click", resetAll);
